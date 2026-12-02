@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- RailOps Hub · versione v59.8 · 27/11/2026 — per la pubblicazione il file deve chiamarsi index.html -->
+<!-- RailOps Hub · versione v59.9 · 02/12/2026 — per la pubblicazione il file deve chiamarsi index.html -->
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="v59.8" />
+  <meta name="app-version" content="v59.9" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#0f172a" />
   <script>
@@ -412,10 +412,56 @@
     .panel-header h2{margin:0;font-size:16px;letter-spacing:-.01em}
     .panel-body{padding:16px}
     .panel-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
-    .cards{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;margin-bottom:16px}
+    .cards{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:12px;margin-bottom:16px}
+    .stat-sub{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.3}
+    .quick-note{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    /* ricerca globale */
+    .global-search-btn{display:inline-flex;align-items:center;gap:8px;min-width:230px;height:38px;padding:0 10px 0 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--muted);font:inherit;font-size:14px;cursor:pointer;text-align:left}
+    .global-search-btn:hover{border-color:var(--border-strong);color:var(--text)}
+    .global-search-btn span{flex:1}
+    .global-search-btn kbd,.search-foot kbd{font:600 11px/1 var(--font);border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:3px 5px;background:var(--soft);color:var(--muted)}
+    @media(max-width:1200px){.global-search-btn{min-width:0}.global-search-btn span,.global-search-btn kbd{display:none}}
+    .search-overlay{position:fixed;inset:0;z-index:300;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;padding:8vh 16px 16px}
+    .search-dialog{width:min(760px,100%);max-height:84vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-pop);overflow:hidden}
+    .search-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border)}
+    .search-head .ico{color:var(--muted);flex:none}
+    .search-head input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:17px;padding:6px 0}
+    .search-filters{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px 0}
+    .search-filters:empty{display:none}
+    .search-filters .fm-chip{padding:4px 10px;font-size:12.5px}
+    .search-results{overflow-y:auto;padding:6px 8px 10px;overscroll-behavior:contain}
+    .search-group{padding-top:8px}
+    .search-group-title{font-size:11px;font-weight:850;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:4px 8px}
+    .search-group-title span{font-weight:600;margin-left:4px}
+    .search-row{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:0;background:transparent;color:var(--text);font:inherit;padding:9px 10px;border-radius:10px;cursor:pointer}
+    .search-row .kpi-dot{margin-top:6px;flex:none}
+    .search-row:hover,.search-row.active{background:var(--hover-bg)}
+    .search-row.active{outline:2px solid var(--primary-bd)}
+    .sr-body{display:flex;flex-direction:column;gap:2px;min-width:0}
+    .sr-title{font-weight:700;font-size:14px;overflow-wrap:anywhere}
+    .sr-meta{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+    .sr-snip{font-size:12.5px;color:var(--text-2);overflow-wrap:anywhere}
+    .sr-field{font-weight:700;color:var(--muted)}
+    .search-results mark{background:#fde68a;color:inherit;border-radius:3px;padding:0 1px}
+    :root[data-theme="dark"] .search-results mark{background:#854d0e;color:#fff}
+    .sr-more{margin:2px 0 4px 28px}
+    .search-empty{display:flex;gap:12px;align-items:flex-start;padding:22px 16px;color:var(--muted);font-size:13.5px;line-height:1.5}
+    .search-empty .ico{flex:none;width:22px;height:22px;margin-top:2px}
+    .search-empty b{color:var(--text)}
+    .search-foot{display:flex;gap:14px;flex-wrap:wrap;align-items:center;padding:9px 14px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+    .search-foot .sf-scope{margin-left:auto}
+    body.search-open{overflow:hidden}
+    @media(max-width:760px){
+      .search-overlay{padding:0}
+      .search-dialog{width:100%;height:100%;max-height:none;border-radius:0;border:0}
+      .search-foot{display:none}
+    }
+    .quick-note span{flex:1 1 220px}
+    .card.kpi.tone-done-card .stat-value{color:var(--done-ink)}
+    @media(max-width:1500px){.cards{grid-template-columns:repeat(5,minmax(0,1fr))}}
     .card.kpi.tone-issue-card .stat-value{color:var(--issue-dot)}
     .card{padding:14px 16px}
-    .card.kpi{cursor:pointer;transition:transform .12s,box-shadow .12s,border-color .12s;text-align:left;font:inherit;color:inherit}
+    .card.kpi{cursor:pointer;transition:transform .12s,box-shadow .12s,border-color .12s;text-align:left;font:inherit;color:inherit;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}
     .card.kpi:hover{transform:translateY(-1px);border-color:var(--border-strong);box-shadow:0 8px 22px rgba(15,23,42,.08)}
     .stat-label{color:var(--muted);font-size:12.5px;font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:6px}
     .stat-value{font-size:28px;font-weight:850;letter-spacing:-.03em;line-height:1.1}
@@ -919,7 +965,7 @@
 
     /* ===================== RESPONSIVE ===================== */
     @media(max-width:1200px){
-      .cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+      .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
       .resource-kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
       .backup-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
     }
@@ -1017,6 +1063,7 @@
     <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></symbol>
     <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></symbol>
     <symbol id="i-login" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5M15 12H3"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -1082,6 +1129,7 @@
     <div class="brand-logo">R</div>
     <strong>RailOps Hub</strong>
     <span class="sync-status" data-sync><span class="sync-dot"></span><span class="sync-label">Offline</span></span>
+    <button class="icon-btn" type="button" onclick="openGlobalSearch()" style="background:rgba(255,255,255,.1);border:0;color:#fff;flex:0 0 auto" aria-label="Cerca in tutto"><svg class="ico"><use href="#i-search"/></svg></button>
     <button class="icon-btn refresh-btn" type="button" data-refresh-btn onclick="manualRefresh()" style="background:rgba(255,255,255,.1);border:0;color:#fff;flex:0 0 auto" aria-label="Aggiorna dati e app"><svg class="ico"><use href="#i-refresh"/></svg></button>
     <button class="icon-btn theme-btn" type="button" data-theme-btn onclick="cycleTheme()" style="background:rgba(255,255,255,.1);border:0;color:#fff;flex:0 0 auto" aria-label="Cambia tema"><svg class="ico"><use href="#i-auto"/></svg></button>
   </div>
@@ -1132,6 +1180,7 @@
           <label class="scope-picker" id="scopePicker"><svg class="ico"><use href="#i-users"/></svg><span class="scope-label">Vista</span><select id="viewScopeSelect" onchange="setViewScope(this.value)" aria-label="Di chi vedere i dati"></select></label>
         </div>
         <div class="actions">
+          <button class="global-search-btn" type="button" onclick="openGlobalSearch()" title="Cerca in tutto (Ctrl+K)" aria-label="Cerca in tutto"><svg class="ico"><use href="#i-search"/></svg><span>Cerca in tutto…</span><kbd>Ctrl K</kbd></button>
           <span class="sync-status" data-sync title="Stato sincronizzazione"><span class="sync-dot"></span><span class="sync-label">Offline</span></span>
           <button class="btn secondary icon theme-btn" type="button" data-theme-btn onclick="cycleTheme()" title="Tema" aria-label="Cambia tema"><svg class="ico"><use href="#i-auto"/></svg></button>
           <button class="btn secondary icon refresh-btn" type="button" data-refresh-btn onclick="manualRefresh()" title="Aggiorna dati e app (se c'è una nuova versione la installa)" aria-label="Aggiorna dati e app"><svg class="ico"><use href="#i-refresh"/></svg></button>
@@ -1142,8 +1191,10 @@
       <section id="dashboard" class="section active">
         <div class="cards">
           <button class="card kpi" onclick="showSection('trasferte')"><div class="stat-label"><span class="kpi-dot dot-trip"></span>Trasferte totali</div><div class="stat-value" id="statTrips">0</div></button>
+          <button class="card kpi tone-done-card" onclick="openTripsDone()" title="Trasferte «Conclusa» o già terminate (escluse le bloccate)"><div class="stat-label"><span class="kpi-dot dot-done"></span>Trasferte svolte</div><div class="stat-value" id="statTripsDone">0</div><div class="stat-sub" id="statTripsDoneSub"></div></button>
           <button class="card kpi" onclick="openWeekTripsCalendar()"><div class="stat-label"><span class="kpi-dot dot-trip"></span>Trasferte settimana</div><div class="stat-value" id="statTripsWeek">0</div></button>
           <button class="card kpi" onclick="openTasksQuick('open')"><div class="stat-label"><span class="kpi-dot dot-progress"></span>Attività aperte</div><div class="stat-value" id="statTasksOpen">0</div></button>
+          <button class="card kpi tone-done-card" onclick="openTasksQuick('done')" title="Attività completate (Completata, Conclusa, Test completato)"><div class="stat-label"><span class="kpi-dot dot-done"></span>Attività svolte</div><div class="stat-value" id="statTasksDone">0</div><div class="stat-sub" id="statTasksDoneSub"></div></button>
           <button class="card kpi tone-danger" onclick="openTasksQuick('overdue')"><div class="stat-label"><span class="kpi-dot dot-blocked"></span>In ritardo</div><div class="stat-value" id="statTasksOverdue">0</div></button>
           <button class="card kpi tone-warning" onclick="openTasksQuick('due7')"><div class="stat-label"><span class="kpi-dot dot-progress"></span>Scadenza 7 giorni</div><div class="stat-value" id="statTasksDue7">0</div></button>
           <button class="card kpi" onclick="openTasksQuick('blocked')"><div class="stat-label"><span class="kpi-dot dot-blocked"></span>Bloccate</div><div class="stat-value" id="statTasksBlocked">0</div></button>
@@ -1202,6 +1253,7 @@
             <button class="btn small" onclick="openCreateTripModal()"><svg class="ico"><use href="#i-plus"/></svg>Nuova trasferta</button>
           </div>
           <div class="panel-body">
+            <div id="tripDoneBox" class="hidden" style="margin-bottom:10px"></div>
             <div class="toolbar">
               <input id="tripSearch" class="input" type="search" placeholder="Cerca luogo, veicolo, cliente, note…" oninput="renderTrips()">
               <select id="tripStatusFilter" class="select" onchange="renderTrips()"><option value="">Tutti gli stati</option></select>
@@ -3018,6 +3070,19 @@ AQItABQABgAIAAAAIQBVbl33MQEAAEoDAAATAAAAAAAAAAAAAAAAAPC9AQBkb2NQcm9wcy9jdXN0b20u
 AB4AAAAAAAAAAAAAAAAAWsABAGN1c3RvbVhtbC9fcmVscy9pdGVtMS54bWwucmVsc1BLAQItABQABgAIAAAAIQBcliciwwAAACgBAAAeAAAAAAAAAAAAAAAA
 AGDCAQBjdXN0b21YbWwvX3JlbHMvaXRlbTIueG1sLnJlbHNQSwUGAAAAAB4AHgBICAAAZ8QBAAAA
   </script>
+  <div class="search-overlay hidden" id="searchOverlay" onclick="if (event.target === this) closeGlobalSearch()">
+    <div class="search-dialog" role="dialog" aria-modal="true" aria-label="Cerca in tutto">
+      <div class="search-head">
+        <svg class="ico"><use href="#i-search"/></svg>
+        <input id="globalSearchInput" type="search" autocomplete="off" placeholder="Cerca attività, segnalazioni, trasferte, persone, commesse…" oninput="searchExpanded.clear(); queueGlobalSearch()" onkeydown="globalSearchKey(event)">
+        <button type="button" class="btn ghost small" onclick="closeGlobalSearch()">Chiudi</button>
+      </div>
+      <div class="search-filters" id="searchFilters"></div>
+      <div class="search-results" id="globalSearchResults"></div>
+      <div class="search-foot"><span><kbd>↑</kbd><kbd>↓</kbd> scorri</span><span><kbd>Invio</kbd> apri</span><span><kbd>Esc</kbd> chiudi</span><span class="sf-scope">Cerca tra i dati di tutte le risorse</span></div>
+    </div>
+  </div>
+
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
   <script>
@@ -3122,9 +3187,15 @@ AGDCAQBjdXN0b21YbWwvX3JlbHMvaXRlbTIueG1sLnJlbHNQSwUGAAAAAB4AHgBICAAAZ8QBAAAA
     let realtimeChannel = null;
 
     // Versione dell'app: aggiornarla a ogni pubblicazione (anche nel commento e nel meta in cima al file).
-    const APP_VERSION = "v59.8";
-    const APP_RELEASE_DATE = "27/11/2026";
+    const APP_VERSION = "v59.9";
+    const APP_RELEASE_DATE = "02/12/2026";
     const CHANGELOG = [
+      { v: "v59.9", date: "02/12/2026", items: [
+        "Dashboard: nuovi riquadri «Attività svolte» e «Trasferte svolte» (secondo la Vista), con quante nell'anno in corso; un clic apre l'elenco filtrato",
+        "Trasferte svolte: segnate «Conclusa» oppure già terminate (escluse le bloccate); il riquadro segnala quelle terminate ma non ancora segnate «Conclusa»",
+        "Ricerca globale: «Cerca in tutto» in alto (o Ctrl+K, oppure «/») cerca tra attività, segnalazioni, trasferte, reperibilità, indisponibilità e rimborsi di tutte le risorse, in titoli, commesse, persone, luoghi, note, descrizioni, allegati e date",
+        "Risultati raggruppati per tipo con filtri, parole evidenziate e il punto in cui sono state trovate; frecce e Invio per aprire. Su telefono: lente nella barra in alto"
+      ] },
       { v: "v59.8", date: "27/11/2026", items: [
         "Log modifiche e Log accessi: pulsante «Elimina» (solo per Davide De Palma) per eliminare le voci più vecchie di 3/6/12/24 mesi o tutte, più il cestino su ogni singola voce",
         "Dopo ogni eliminazione l'app ricontrolla sul server che le voci non ci siano più; se Supabase non ha i permessi lo dice e mostra il comando SQL da eseguire",
@@ -6566,8 +6637,13 @@ alter table public.railops_trips add column if not exists trip_reason text;`;
         const peopleList = Array.isArray(t.people) ? t.people : [];
         const systemList = Array.isArray(t.systems) ? t.systems : [];
         const haystack = [t.vehicle,t.status,t.place,t.customer,t.start_date,t.end_date,peopleList.join(" "),systemList.join(" "),t.mail_subject,t.notes,normalizeAttachments(t.attachments).map(a => a.name).join(" ")].join(" ").toLowerCase();
-        return (!q || haystack.includes(q)) && (!status || t.status === status) && (!person || peopleList.includes(person)) && (!system || systemList.includes(system));
+        return (!q || haystack.includes(q)) && (!status || t.status === status) && (!person || peopleList.includes(person)) && (!system || systemList.includes(system)) && (!tripDoneOnly || isTripDone(t));
       }).sort((a, b) => String(b.start_date || "").localeCompare(String(a.start_date || "")));
+      const doneBox = document.getElementById("tripDoneBox");
+      if (doneBox) {
+        doneBox.classList.toggle("hidden", !tripDoneOnly);
+        doneBox.innerHTML = tripDoneOnly ? `<div class="operator-card-note quick-note">${icon("check")}<span>Solo <b>trasferte svolte</b>: segnate «Conclusa» o già terminate (escluse le bloccate).</span><button type="button" class="btn secondary small" onclick="tripDoneOnly = false; renderTrips()">Mostra tutte</button></div>` : "";
+      }
 
       const counter = document.getElementById("tripsCount");
       if (counter) counter.textContent = filtered.length === trips.length ? `${trips.length} trasferte` : `${filtered.length} di ${trips.length} trasferte`;
@@ -7703,6 +7779,20 @@ alter table public.railops_trips add column if not exists trip_reason text;`;
 
 
 
+    // Trasferta svolta: segnata «Conclusa», oppure già terminata (data fine passata) e non bloccata
+    function isTripDone(trip) {
+      if (trip?.status === "Conclusa") return true;
+      if (/bloccat|annullat/i.test(trip?.status || "")) return false;
+      const end = trip?.end_date || trip?.start_date;
+      return !!end && end < todayDateKey();
+    }
+
+    let tripDoneOnly = false;
+    function openTripsDone() {
+      tripDoneOnly = true;
+      showSection("trasferte", { keepTripDone: true });
+    }
+
     function isDoneStatus(status) {
       return ["Completata", "Conclusa", "Test completato"].includes(status);
     }
@@ -7880,6 +7970,15 @@ alter table public.railops_trips add column if not exists trip_reason text;`;
       const weekTrips = trips.filter(isTripThisWeek);
 
       document.getElementById("statTrips").textContent = trips.length;
+      // attività e trasferte svolte (secondo la Vista), con quante nell'anno in corso
+      const year = String(new Date().getFullYear());
+      const doneTasks = tasks.filter(t => isDoneStatus(t.status));
+      const doneTrips = trips.filter(isTripDone);
+      const toClose = doneTrips.filter(t => t.status !== "Conclusa").length;
+      document.getElementById("statTasksDone").textContent = doneTasks.length;
+      document.getElementById("statTasksDoneSub").textContent = `${doneTasks.filter(t => String(t.end_date || t.due_date || t.start_date || "").startsWith(year)).length} nel ${year}`;
+      document.getElementById("statTripsDone").textContent = doneTrips.length;
+      document.getElementById("statTripsDoneSub").textContent = `${doneTrips.filter(t => String(t.end_date || t.start_date || "").startsWith(year)).length} nel ${year}${toClose ? ` · ${toClose} da segnare «Conclusa»` : ""}`;
       document.getElementById("statTripsWeek").textContent = weekTrips.length;
       document.getElementById("statTasksOpen").textContent = tasks.filter(isOpenTask).length;
       document.getElementById("statTasksOverdue").textContent = overdue.length;
@@ -8845,6 +8944,7 @@ alter table public.railops_trips add column if not exists trip_reason text;`;
     }
 
     function clearTripFilters() {
+      tripDoneOnly = false;
       ["tripSearch", "tripStatusFilter", "tripSystemFilter"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
       renderTrips();
     }
@@ -9432,6 +9532,7 @@ alter table public.railops_trips add column if not exists trip_reason text;`;
     function showSection(id, opts = {}) {
       if (id === "report") id = "backup";
       if (id === "consumi" && !canSeeUsage()) id = "dashboard"; // sezione riservata
+      if (id === "trasferte" && !opts.keepTripDone) tripDoneOnly = false;
 
       const target = document.getElementById(id);
       if (!target || !SECTION_META[id]) {
@@ -11213,6 +11314,208 @@ exception when others then null; end $$;`;
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
     }
+
+    /* ===================== RICERCA GLOBALE (in tutto: attività, segnalazioni, trasferte, reperibilità…) ===================== */
+    const SEARCH_TYPES = {
+      task: { label: "Attività", dot: "dot-progress" },
+      issue: { label: "Segnalazioni", dot: "dot-issue" },
+      trip: { label: "Trasferte", dot: "dot-trip" },
+      oncall: { label: "Reperibilità", dot: "dot-oncall" },
+      unavailable: { label: "Indisponibilità", dot: "dot-unav" },
+      expense: { label: "Rimborsi", dot: "dot-done" }
+    };
+    let searchFilter = "";            // "" = tutto, altrimenti un tipo
+    let searchExpanded = new Set();   // gruppi aperti con «Mostra tutti»
+    let searchActive = -1;            // risultato selezionato con le frecce
+    let searchTimer = null;
+
+    const searchNorm = value => String(value ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    const searchDates = (...values) => values.filter(Boolean).map(v => `${formatDate(v)} ${v}`).join(" ");
+    const logNotes = logs => (Array.isArray(logs) ? logs : []).map(l => [l?.notes, l?.description].filter(Boolean).join(" ")).join(" ");
+    const attachNames = list => normalizeAttachments(list).map(a => a.name).join(", ");
+    const periodLabel = (a, b) => a ? `${formatDate(a)}${b && b !== a ? ` → ${formatDate(b)}` : ""}` : "";
+
+    // Elenco di tutto ciò che si può cercare: titolo, riga di dettaglio e campi in cui cercare
+    function buildSearchIndex() {
+      const items = [];
+      tasks.forEach(t => {
+        const issue = isIssueTask(t);
+        items.push({
+          type: issue ? "issue" : "task", id: t.id, title: t.title || "Attività", date: t.start_date || t.due_date || t.created_at || "",
+          meta: [periodLabel(t.start_date || t.due_date, t.end_date), t.vehicle, resourcesLabel(t), t.status].filter(Boolean).join(" · "),
+          fields: [
+            ["Titolo", t.title], ["Commessa", t.vehicle], ["Risorse", resourcesLabel(t)], ["Sistemi", (t.systems || []).join(", ")],
+            ["Stato", t.status], ["Priorità", t.priority], ["Oggetto mail", t.mail_subject], ["Descrizione", t.description],
+            ["Segnalazione", issue ? taskIssueInfo(t).note : ""], ["Aggiornamenti", taskUpdatesSearchText(t)], ["Registro tempo", logNotes(t.daily_logs)],
+            ["Allegati", attachNames(t.attachments)], ["Date", searchDates(t.start_date, t.end_date, t.due_date)]
+          ]
+        });
+      });
+      trips.forEach(t => {
+        const people = Array.isArray(t.people) ? t.people : [];
+        items.push({
+          type: "trip", id: t.id, title: tripHeadline(t) || `${t.place || "Trasferta"} · ${t.vehicle || "-"}`, date: t.start_date || "",
+          meta: [periodLabel(t.start_date, t.end_date || t.start_date), tripHeadline(t) ? t.place : "", t.vehicle, people.join(", "), t.status].filter(Boolean).join(" · "),
+          fields: [
+            ["Motivo", t.trip_reason], ["Tipo", t.maintenance_type], ["Luogo", t.place], ["Commessa", t.vehicle], ["Cliente", t.customer],
+            ["Persone", people.join(", ")], ["Sistemi", (t.systems || []).join(", ")], ["Stato", t.status], ["Oggetto mail", t.mail_subject],
+            ["Note", t.notes], ["Registro giornaliero", logNotes(t.daily_logs)], ["Allegati", attachNames(t.attachments)], ["Date", searchDates(t.start_date, t.end_date)]
+          ]
+        });
+      });
+      oncallInterventions.forEach(o => items.push({
+        type: "oncall", id: o.id, title: `${o.intervention_type || "Reperibilità"} · ${o.resource || "-"}`, date: o.intervention_date || "",
+        meta: [`${formatDate(o.intervention_date)} ${formatTimeValue(o.start_time)}–${formatTimeValue(o.end_time)}`, o.vehicle].filter(Boolean).join(" · "),
+        fields: [["Risorsa", o.resource], ["Tipo", o.intervention_type], ["Commessa", o.vehicle], ["Sistemi", (o.systems || []).join(", ")], ["Note", o.notes], ["Data", searchDates(o.intervention_date)]]
+      }));
+      unavailability.forEach(u => items.push({
+        type: "unavailable", id: u.id, title: `${u.resource || "-"} · ${u.reason || "Indisponibile"}`, date: u.start_date || "",
+        meta: periodLabel(u.start_date, u.end_date || u.start_date),
+        fields: [["Risorsa", u.resource], ["Motivo", u.reason], ["Note", u.notes], ["Date", searchDates(u.start_date, u.end_date)]]
+      }));
+      expenseClaims.forEach(c => {
+        const trip = trips.find(t => String(t.id) === String(c.trip_id));
+        const receipts = (c.receipts || []).map(r => [r.category, r.description, r.amount && `${r.amount} ${r.currency || ""}`, r.date && formatDate(r.date)].filter(Boolean).join(" ")).join(" · ");
+        items.push({
+          type: "expense", id: c.id, tripId: c.trip_id, resource: c.resource, title: `Rimborso ${c.resource || "-"} · ${trip ? (trip.place || trip.vehicle || "trasferta") : "trasferta eliminata"}`,
+          date: trip?.start_date || c.created_at || "",
+          meta: [trip ? periodLabel(trip.start_date, trip.end_date || trip.start_date) : "", `${(c.receipts || []).length} scontrini`, c.note_number ? `nota ${c.note_number}` : ""].filter(Boolean).join(" · "),
+          fields: [["Persona", c.resource], ["Trasferta", trip ? `${trip.place || ""} ${trip.vehicle || ""}` : ""], ["Nota spese", c.note_number], ["Note", c.notes], ["Scontrini", receipts]]
+        });
+      });
+      items.forEach(item => { item.hay = searchNorm([item.title, item.meta, ...item.fields.map(f => f[1])].join(" \u0001 ")); item.titleNorm = searchNorm(item.title); });
+      return items;
+    }
+
+    function searchHighlight(text, terms) {
+      let html = escapeHtml(text);
+      terms.forEach(term => {
+        if (term.length < 2) return;
+        const re = new RegExp(`(${escapeHtml(term).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi");
+        html = html.replace(/(<[^>]*>)|([^<]+)/g, (m, tag, txt) => tag || txt.replace(re, "<mark>$1</mark>"));
+      });
+      return html;
+    }
+
+    // Dove è stata trovata la parola, se non è nel titolo: «Descrizione: …testo…»
+    function searchSnippet(item, terms) {
+      if (terms.every(t => item.titleNorm.includes(t))) return "";
+      for (const [label, value] of item.fields) {
+        const text = String(value || "");
+        const norm = searchNorm(text);
+        const term = terms.find(t => norm.includes(t));
+        if (!term || label === "Titolo") continue;
+        const pos = norm.indexOf(term);
+        const start = Math.max(0, pos - 40), end = Math.min(text.length, pos + term.length + 60);
+        return `<span class="sr-field">${escapeHtml(label)}:</span> ${start > 0 ? "…" : ""}${searchHighlight(text.slice(start, end).replace(/\s+/g, " "), terms)}${end < text.length ? "…" : ""}`;
+      }
+      return "";
+    }
+
+    function openGlobalSearch(initial) {
+      const overlay = document.getElementById("searchOverlay");
+      if (!overlay) return;
+      overlay.classList.remove("hidden");
+      document.body.classList.add("search-open");
+      const input = document.getElementById("globalSearchInput");
+      if (typeof initial === "string") input.value = initial;
+      input.focus();
+      input.select();
+      runGlobalSearch();
+    }
+
+    function closeGlobalSearch() {
+      document.getElementById("searchOverlay")?.classList.add("hidden");
+      document.body.classList.remove("search-open");
+    }
+
+    function setSearchFilter(type) {
+      searchFilter = searchFilter === type ? "" : type;
+      searchExpanded.clear();
+      runGlobalSearch();
+      document.getElementById("globalSearchInput")?.focus();
+    }
+
+    function queueGlobalSearch() {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(runGlobalSearch, 120);
+    }
+
+    function runGlobalSearch() {
+      const input = document.getElementById("globalSearchInput");
+      const box = document.getElementById("globalSearchResults");
+      const chips = document.getElementById("searchFilters");
+      if (!input || !box) return;
+      const query = input.value.trim();
+      const terms = searchNorm(query).split(/\s+/).filter(Boolean);
+      searchActive = -1;
+      if (!terms.length) {
+        chips.innerHTML = "";
+        box.innerHTML = `<div class="search-empty">${icon("search")}<div><b>Cerca in tutta l'app</b><br>Attività, segnalazioni, trasferte, reperibilità, indisponibilità e rimborsi di tutte le risorse: titolo, commessa, persone, luogo, note, descrizioni, allegati e date (es. «12/11»).</div></div>`;
+        return;
+      }
+      const found = buildSearchIndex().filter(item => terms.every(t => item.hay.includes(t)));
+      const score = item => (terms.every(t => item.titleNorm.includes(t)) ? 2 : 0) + (item.titleNorm.startsWith(terms[0]) ? 1 : 0);
+      found.sort((a, b) => score(b) - score(a) || String(b.date || "").localeCompare(String(a.date || "")));
+      const groups = Object.keys(SEARCH_TYPES).map(type => ({ type, rows: found.filter(i => i.type === type) })).filter(g => g.rows.length);
+      chips.innerHTML = `<button type="button" class="fm-chip ${!searchFilter ? "on" : ""}" onclick="setSearchFilter('')">Tutto <b>${found.length}</b></button>`
+        + groups.map(g => `<button type="button" class="fm-chip ${searchFilter === g.type ? "on" : ""}" onclick="setSearchFilter('${g.type}')"><span class="kpi-dot ${SEARCH_TYPES[g.type].dot}"></span>${SEARCH_TYPES[g.type].label} <b>${g.rows.length}</b></button>`).join("");
+      if (!found.length) chips.innerHTML = "";
+      const shown = groups.filter(g => !searchFilter || g.type === searchFilter);
+      if (!shown.length) {
+        box.innerHTML = `<div class="search-empty">${icon("search")}<div><b>Nessun risultato per «${escapeHtml(query)}»</b><br>Prova con meno parole o con una parte del nome (es. una commessa, un luogo, una persona).</div></div>`;
+        return;
+      }
+      box.innerHTML = shown.map(g => {
+        const limit = searchFilter || searchExpanded.has(g.type) ? 100 : 5;
+        const rows = g.rows.slice(0, limit).map(item => {
+          const snippet = searchSnippet(item, terms);
+          return `<button type="button" class="search-row" data-type="${item.type}" onclick="openSearchResult('${item.type}', ${jsArg(item.id)})">
+            <span class="kpi-dot ${SEARCH_TYPES[item.type].dot}"></span>
+            <span class="sr-body"><span class="sr-title">${searchHighlight(item.title, terms)}</span>
+            ${item.meta ? `<span class="sr-meta">${searchHighlight(item.meta, terms)}</span>` : ""}
+            ${snippet ? `<span class="sr-snip">${snippet}</span>` : ""}</span>
+          </button>`;
+        }).join("");
+        const more = g.rows.length > limit ? `<button type="button" class="btn ghost small sr-more" onclick="searchExpanded.add('${g.type}'); runGlobalSearch()">Mostra tutti (${g.rows.length})</button>` : "";
+        return `<div class="search-group"><div class="search-group-title">${SEARCH_TYPES[g.type].label} <span>${g.rows.length}</span></div>${rows}${more}</div>`;
+      }).join("");
+    }
+
+    function openSearchResult(type, id) {
+      closeGlobalSearch();
+      if (type === "task" || type === "issue") return openEditTask(id);
+      if (type === "trip") return openEditTrip(id);
+      if (type === "oncall") return openEditOncall(id);
+      if (type === "unavailable") return openEditUnavailability(id);
+      if (type === "expense") {
+        const claim = expenseClaims.find(c => c.id === id);
+        if (claim) return openExpenseClaim(claim.trip_id, claim.resource);
+      }
+    }
+
+    function globalSearchKey(event) {
+      const rows = [...document.querySelectorAll("#globalSearchResults .search-row")];
+      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); return closeGlobalSearch(); }
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        if (!rows.length) return;
+        searchActive = event.key === "ArrowDown" ? Math.min(rows.length - 1, searchActive + 1) : Math.max(0, searchActive - 1);
+        rows.forEach((r, i) => r.classList.toggle("active", i === searchActive));
+        rows[searchActive].scrollIntoView({ block: "nearest" });
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        (rows[searchActive] || rows[0])?.click();
+      }
+    }
+
+    // Ctrl+K (o Cmd+K) e «/» aprono la ricerca da qualunque punto
+    document.addEventListener("keydown", event => {
+      if (!currentUser) return;
+      const typing = event.target.matches?.("input, textarea, select, [contenteditable=true]");
+      if ((event.key === "k" || event.key === "K") && (event.ctrlKey || event.metaKey)) { event.preventDefault(); openGlobalSearch(); }
+      else if (event.key === "/" && !typing && !document.body.classList.contains("modal-open")) { event.preventDefault(); openGlobalSearch(); }
+    });
 
     /* ===================== SPAZIO E CONSUMI SUPABASE (Anagrafiche) ===================== */
     const MB = 1024 * 1024, GB = 1024 * MB;
