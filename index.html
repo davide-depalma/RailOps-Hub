@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- RailOps Hub · versione v59.9 · 02/12/2026 — per la pubblicazione il file deve chiamarsi index.html -->
+<!-- RailOps Hub · versione v60.0 · 02/12/2026 — per la pubblicazione il file deve chiamarsi index.html -->
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="v59.9" />
+  <meta name="app-version" content="v60.0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#0f172a" />
   <script>
@@ -458,7 +458,12 @@
     }
     .quick-note span{flex:1 1 220px}
     .card.kpi.tone-done-card .stat-value{color:var(--done-ink)}
-    @media(max-width:1500px){.cards{grid-template-columns:repeat(5,minmax(0,1fr))}}
+    .cards .card.kpi{padding:14px 12px}
+    .cards .stat-label{font-size:12px;align-items:flex-start;line-height:1.3}
+    .cards .stat-label .kpi-dot{flex:none;margin-top:4px}
+    /* nove riquadri su una riga: le etichette lunghe vanno su due righe, i numeri restano allineati */
+    @media(min-width:1701px){.cards .stat-label{min-height:2.6em}}
+    @media(max-width:1700px){.cards{grid-template-columns:repeat(5,minmax(0,1fr))}}
     .card.kpi.tone-issue-card .stat-value{color:var(--issue-dot)}
     .card{padding:14px 16px}
     .card.kpi{cursor:pointer;transition:transform .12s,box-shadow .12s,border-color .12s;text-align:left;font:inherit;color:inherit;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}
@@ -507,6 +512,10 @@
     .alert-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
     .issue-note{font-size:13px;margin:3px 0 2px;color:var(--issue-ink);font-weight:600;white-space:pre-wrap;word-break:break-word}
     .dash-stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+    .dash-masonry{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+    .dash-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+    .dash-pool{display:none}
+    @media(max-width:1000px){.dash-masonry{grid-template-columns:minmax(0,1fr)}.dash-col:empty{display:none}}
     .issue-note-field textarea{min-height:70px}
     .tone-trip{background:var(--trip-bg);color:var(--trip-ink)}
     .tone-unav{background:var(--unav-bg);color:var(--unav-ink)}
@@ -1201,46 +1210,43 @@
           <button class="card kpi tone-issue-card" onclick="openTasksQuick('issues')"><div class="stat-label"><span class="kpi-dot dot-issue"></span>Segnalazioni aperte</div><div class="stat-value" id="statTasksIssues">0</div></button>
         </div>
 
-        <div class="grid-2">
-          <div class="panel">
-            <div class="panel-header"><div><h2>Oggi</h2><div class="panel-sub" id="todayLabel"></div></div><button class="btn secondary small" onclick="openTodayCalendar()">Vista giorno</button></div>
-            <div class="panel-body"><div id="todayPanel" class="today-grid"></div></div>
-          </div>
-          <div class="dash-stack">
-            <div class="panel">
+        <!-- I pannelli vengono distribuiti su due colonne in base all'altezza (layoutDashboard), senza spazi vuoti -->
+        <div class="dash-masonry" id="dashMasonry">
+          <div class="dash-col"></div>
+          <div class="dash-col"></div>
+          <div class="dash-pool" id="dashPool">
+            <div class="panel" data-dash-order="1">
+              <div class="panel-header"><div><h2>Oggi</h2><div class="panel-sub" id="todayLabel"></div></div><button class="btn secondary small" onclick="openTodayCalendar()">Vista giorno</button></div>
+              <div class="panel-body"><div id="todayPanel" class="today-grid"></div></div>
+            </div>
+            <div class="panel" data-dash-order="2">
               <div class="panel-header"><h2>Priorità operative</h2><button class="btn secondary small" onclick="showSection('attivita')">Tutte le attività</button></div>
               <div class="panel-body"><div id="dashboardAlerts" class="alert-list"></div></div>
             </div>
-            <div class="panel hidden" id="expensesPanel">
-              <div class="panel-header"><div><h2><svg class="ico" style="vertical-align:-3px;margin-right:6px"><use href="#i-wallet"/></svg>Rimborsi spese</h2><div class="panel-sub">Scontrini, note spese e rimborsi in attesa (privati)</div></div><button class="btn secondary small" onclick="showSection('rimborsi')">Apri</button></div>
-              <div class="panel-body"><div id="dashboardExpenses" class="mini-list"></div></div>
-            </div>
-            <div class="panel" id="issuesPanel">
+            <div class="panel" id="issuesPanel" data-dash-order="3">
               <div class="panel-header"><div><h2><span class="kpi-dot dot-issue" style="margin-right:6px"></span>Segnalazioni aperte</h2><div class="panel-sub">Attività concluse in parte: c'è ancora qualcosa da risolvere</div></div><button class="btn secondary small" onclick="openTasksQuick('issues')">Vedi tutte</button></div>
               <div class="panel-body"><div id="dashboardIssues" class="alert-list"></div></div>
             </div>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="panel">
-            <div class="panel-header"><h2>Carico risorse</h2><button class="btn secondary small" onclick="showSection('risorse')">Dettaglio risorse</button></div>
-            <div class="panel-body"><div id="busyResources" class="mini-list"></div></div>
-          </div>
-          <div class="panel">
-            <div class="panel-header"><h2>Trasferte della settimana</h2><button class="btn secondary small" onclick="openWeekTripsCalendar()">Apri calendario</button></div>
-            <div class="panel-body"><div id="weeklyTrips" class="mini-list"></div></div>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="panel">
-            <div class="panel-header"><h2>Ultime attività aperte</h2></div>
-            <div class="panel-body"><div id="latestTasks" class="mini-list"></div></div>
-          </div>
-          <div class="panel">
-            <div class="panel-header"><h2>Sistemi diagnostici più coinvolti</h2></div>
-            <div class="panel-body"><div id="topSystems" class="bar-list"></div></div>
+            <div class="panel hidden" id="expensesPanel" data-dash-order="4">
+              <div class="panel-header"><div><h2><svg class="ico" style="vertical-align:-3px;margin-right:6px"><use href="#i-wallet"/></svg>Rimborsi spese</h2><div class="panel-sub">Scontrini, note spese e rimborsi in attesa (privati)</div></div><button class="btn secondary small" onclick="showSection('rimborsi')">Apri</button></div>
+              <div class="panel-body"><div id="dashboardExpenses" class="mini-list"></div></div>
+            </div>
+            <div class="panel" data-dash-order="5">
+              <div class="panel-header"><h2>Trasferte della settimana</h2><button class="btn secondary small" onclick="openWeekTripsCalendar()">Apri calendario</button></div>
+              <div class="panel-body"><div id="weeklyTrips" class="mini-list"></div></div>
+            </div>
+            <div class="panel" data-dash-order="6">
+              <div class="panel-header"><h2>Carico risorse</h2><button class="btn secondary small" onclick="showSection('risorse')">Dettaglio risorse</button></div>
+              <div class="panel-body"><div id="busyResources" class="mini-list"></div></div>
+            </div>
+            <div class="panel" data-dash-order="7">
+              <div class="panel-header"><h2>Ultime attività aperte</h2></div>
+              <div class="panel-body"><div id="latestTasks" class="mini-list"></div></div>
+            </div>
+            <div class="panel" data-dash-order="8">
+              <div class="panel-header"><h2>Sistemi diagnostici più coinvolti</h2></div>
+              <div class="panel-body"><div id="topSystems" class="bar-list"></div></div>
+            </div>
           </div>
         </div>
       </section>
@@ -3187,9 +3193,13 @@ AGDCAQBjdXN0b21YbWwvX3JlbHMvaXRlbTIueG1sLnJlbHNQSwUGAAAAAB4AHgBICAAAZ8QBAAAA
     let realtimeChannel = null;
 
     // Versione dell'app: aggiornarla a ogni pubblicazione (anche nel commento e nel meta in cima al file).
-    const APP_VERSION = "v59.9";
+    const APP_VERSION = "v60.0";
     const APP_RELEASE_DATE = "02/12/2026";
     const CHANGELOG = [
+      { v: "v60.0", date: "02/12/2026", items: [
+        "Dashboard riorganizzata: i pannelli si distribuiscono da soli su due colonne in base all'altezza (in ordine: Oggi, Priorità operative, Segnalazioni aperte, Rimborsi, Trasferte della settimana, Carico risorse, Ultime attività aperte, Sistemi), senza grandi spazi vuoti",
+        "Riquadri in alto più compatti: su schermi larghi stanno tutti e nove su una riga"
+      ] },
       { v: "v59.9", date: "02/12/2026", items: [
         "Dashboard: nuovi riquadri «Attività svolte» e «Trasferte svolte» (secondo la Vista), con quante nell'anno in corso; un clic apre l'elenco filtrato",
         "Trasferte svolte: segnate «Conclusa» oppure già terminate (escluse le bloccate); il riquadro segnala quelle terminate ma non ancora segnate «Conclusa»",
@@ -8071,7 +8081,33 @@ alter table public.railops_trips add column if not exists trip_reason text;`;
         const systemList = Array.isArray(task.systems) ? task.systems : [];
         return `<div class="mini-item" onclick="openEditTask(${jsArg(task.id)})"><div class="mini-title">${escapeHtml(task.title)}</div><div class="mini-meta">${statusBadge(task.status)} ${priorityBadge(task.priority)}${isTaskOverdue(task) ? ` <span class="badge plain tone-blocked">In ritardo</span>` : ""}<br>${escapeHtml(task.vehicle || "-")} · ${escapeHtml(systemList.join(", ") || "-")}<br>${escapeHtml(resourcesLabel(task))} · Scadenza: ${formatDate(task.due_date)}</div></div>`;
       }).join("") || `<div class="empty">Non ci sono attività aperte.</div>`;
+      layoutDashboard();
     }
+
+    // Distribuisce i pannelli della Dashboard su due colonne: ognuno va nella colonna più corta, in ordine di importanza.
+    // Così le colonne finiscono alla stessa altezza circa e non restano grandi spazi vuoti. Su schermi stretti: una colonna.
+    function layoutDashboard() {
+      const root = document.getElementById("dashMasonry");
+      if (!root || !document.getElementById("dashboard")?.classList.contains("active")) return;
+      const cols = [...root.querySelectorAll(":scope > .dash-col")];
+      const panels = [...root.querySelectorAll("[data-dash-order]")].sort((a, b) => a.dataset.dashOrder - b.dataset.dashOrder);
+      const single = window.matchMedia("(max-width: 1000px)").matches;
+      const pool = document.getElementById("dashPool");
+      panels.forEach(p => pool.appendChild(p));
+      const height = [0, 0];
+      panels.forEach(panel => {
+        if (panel.classList.contains("hidden")) { cols[0].appendChild(panel); return; }
+        const target = single || height[0] <= height[1] ? 0 : 1;
+        cols[target].appendChild(panel);
+        height[target] += panel.offsetHeight + 16;
+      });
+    }
+
+    let dashLayoutTimer = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(dashLayoutTimer);
+      dashLayoutTimer = setTimeout(layoutDashboard, 150);
+    });
 
     function updateNavBadges() {
       const badge = document.getElementById("navOverdueBadge");
