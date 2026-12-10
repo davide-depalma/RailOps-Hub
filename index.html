@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- RailOps Hub · versione v60.0 · 02/12/2026 — per la pubblicazione il file deve chiamarsi index.html -->
+<!-- RailOps Hub · versione v60.1 · 10/12/2026 — per la pubblicazione il file deve chiamarsi index.html -->
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="v60.0" />
+  <meta name="app-version" content="v60.1" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#0f172a" />
   <script>
@@ -168,6 +168,10 @@
     .er-warn{display:flex;gap:6px;align-items:flex-start;font-size:12px;color:var(--block-ink);margin-top:6px}
     .er-warn .ico{width:14px;height:14px;flex:0 0 auto;margin-top:1px}
     .er-amount{text-align:right;flex:0 0 auto}
+    .er-del{flex:0 0 auto;color:var(--muted)}
+    .er-del:hover{color:var(--danger);background:var(--danger-soft)}
+    .expense-row.et-deleted{cursor:default;opacity:.85;border-left-color:var(--border-strong);border-style:dashed}
+    .er-actions{flex:0 0 auto}
     .er-amount strong{display:block;font-size:17px;font-variant-numeric:tabular-nums}
     .er-amount span{font-size:11.5px;color:var(--muted)}
     .er-empty{font-style:italic}
@@ -281,6 +285,8 @@
     .claim-check.warn{background:var(--danger-bg-2);border:1px solid var(--danger-bd-2);color:var(--block-ink)}
     .claim-check.info{background:var(--warn-bg);border:1px solid var(--warn-bd);color:var(--warn-ink)}
     @media(max-width:760px){
+      .expense-row{position:relative;padding-right:44px}
+      .er-del{position:absolute;top:8px;right:8px}
       .cards.expense-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
       .expense-row{flex-direction:column;align-items:stretch;gap:6px}
       .er-amount{text-align:left}
@@ -3193,9 +3199,14 @@ AGDCAQBjdXN0b21YbWwvX3JlbHMvaXRlbTIueG1sLnJlbHNQSwUGAAAAAB4AHgBICAAAZ8QBAAAA
     let realtimeChannel = null;
 
     // Versione dell'app: aggiornarla a ogni pubblicazione (anche nel commento e nel meta in cima al file).
-    const APP_VERSION = "v60.0";
-    const APP_RELEASE_DATE = "02/12/2026";
+    const APP_VERSION = "v60.1";
+    const APP_RELEASE_DATE = "10/12/2026";
     const CHANGELOG = [
+      { v: "v60.1", date: "10/12/2026", items: [
+        "Rimborsi: si possono eliminare le pratiche (cestino su ogni riga e pulsante «Elimina» nella pratica): vengono cancellati scontrini e foto e la pratica sparisce da elenchi, Dashboard e contatori",
+        "Pulsante «Elimina quelle senza scontrini» per togliere in un colpo le pratiche delle trasferte in cui non ci sono spese",
+        "Nuovo filtro «Eliminate» per ritrovare le pratiche eliminate e ripristinarle; dopo ogni eliminazione l'app ricontrolla sul server"
+      ] },
       { v: "v60.0", date: "02/12/2026", items: [
         "Dashboard riorganizzata: i pannelli si distribuiscono da soli su due colonne in base all'altezza (in ordine: Oggi, Priorità operative, Segnalazioni aperte, Rimborsi, Trasferte della settimana, Carico risorse, Ultime attività aperte, Sistemi), senza grandi spazi vuoti",
         "Riquadri in alto più compatti: su schermi larghi stanno tutti e nove su una riga"
@@ -10186,6 +10197,7 @@ exception when others then null; end $$;`;
       const people = (trip?.people || []).filter(p => canSeeExpensesOf(p));
       document.getElementById("editModalTitle").textContent = `Spese trasferta · ${trip?.place || "-"}`;
       document.getElementById("editModalBody").innerHTML = `
+        ${isClaimExcluded(claimFor(c.trip_id, c.resource)) ? `<div class="claim-check info" style="margin:0 0 12px">${icon("alert")}<span>Questa pratica era stata <b>eliminata</b>. Se aggiungi degli scontrini e salvi, torna attiva.</span></div>` : ""}
         <div class="claim-head">
           <div>
             <div class="mini-title">${escapeHtml(tripLabel(trip))}</div>
@@ -10233,7 +10245,7 @@ exception when others then null; end $$;`;
         </div>
 
         <div class="form-actions">
-          ${c.id ? `<button type="button" class="btn danger-soft" onclick="deleteExpenseClaim()">${icon("trash")}Elimina</button>` : ""}
+          <button type="button" class="btn danger-soft" onclick="deleteExpenseClaim()">${icon("trash")}Elimina</button>
           <button type="button" class="btn secondary" onclick="printExpenseClaim()">${icon("file")}Riepilogo PDF</button>
           <button type="button" class="btn secondary" onclick="exportExpenseClaimCSV()">${icon("download")}Excel (CSV)</button>
           <span class="spacer" style="flex:1"></span>
@@ -10568,19 +10580,124 @@ exception when others then null; end $$;`;
       }
     }
 
-    async function deleteExpenseClaim() {
+    // Dal modulo della pratica
+    function deleteExpenseClaim() {
       const c = claimDraft;
-      if (!c?.id) return;
-      const t = claimTotals(c.receipts);
-      if (!(await uiConfirm(`${t.count} scontrini (${fmtEur(t.total)}) e le relative foto verranno eliminati definitivamente.`, { title: "Eliminare la pratica di rimborso?", confirmLabel: "Elimina", danger: true }))) return;
-      const { error } = await sb.from(EXPENSE_TABLE).delete().eq("id", c.id);
-      if (error) return showToast("Errore eliminazione: " + error.message, { type: "error" });
-      const paths = [...c.receipts.map(r => r.photo?.path).filter(Boolean), ...c.removedPhotos];
-      if (paths.length) await sb.storage.from(ATTACHMENT_BUCKET).remove(paths).catch?.(() => {});
-      expenseClaims = expenseClaims.filter(x => x.id !== c.id);
-      closeEditModal(true);
-      showToast("Pratica eliminata");
+      if (!c) return;
+      deleteExpensePractice(c.trip_id, c.resource, { extraPhotos: c.removedPhotos, fromModal: true });
+    }
+
+    /* ---------- Eliminare una pratica di rimborso ----------
+       Le pratiche nascono da sole per ogni trasferta e persona: se si cancellasse soltanto la riga ricomparirebbe vuota
+       («Mancano gli scontrini»). Per questo l'eliminazione toglie scontrini e foto e lascia un segno «eliminata» (status
+       excluded): la pratica sparisce da elenchi, Dashboard e contatori e si può ripristinare dal filtro «Eliminate». */
+    const CLAIM_EXCLUDED = "excluded";
+    function isClaimExcluded(c) { return c?.status === CLAIM_EXCLUDED; }
+
+    function excludedClaimRow(tripId, person) {
+      return {
+        trip_id: String(tripId), resource: person, receipts: [], status: CLAIM_EXCLUDED, total_eur: 0, total_personal: 0,
+        delivered_date: null, note_number: null, note_date: null, note_amount: null, signed_date: null,
+        reimbursed_date: null, reimbursed_amount: null, notes: null, updated_at: new Date().toISOString()
+      };
+    }
+
+    // Scrive il segno «eliminata» e ricontrolla sul server che la pratica risulti vuota ed eliminata
+    async function writeExcludedClaim(tripId, person) {
+      const row = excludedClaimRow(tripId, person);
+      const existing = claimFor(tripId, person);
+      let res;
+      if (existing?.id) res = await sb.from(EXPENSE_TABLE).update(row).eq("id", existing.id).select().single();
+      else {
+        res = await sb.from(EXPENSE_TABLE).insert({ ...row, created_by_operator: currentUser?.name || null }).select().single();
+        if (res.error && /duplicate|unique|23505/i.test(`${res.error.message} ${res.error.code || ""}`)) {
+          res = await sb.from(EXPENSE_TABLE).update(row).eq("trip_id", row.trip_id).eq("resource", row.resource).select().single();
+        }
+      }
+      if (res.error) throw res.error;
+      const check = await sb.from(EXPENSE_TABLE).select("*").eq("trip_id", row.trip_id).eq("resource", row.resource);
+      if (check.error) throw check.error;
+      const saved = (check.data || [])[0];
+      if (!saved || !isClaimExcluded(saved) || (saved.receipts || []).length) throw new Error("il server non ha registrato l'eliminazione (permessi della tabella dei rimborsi?)");
+      expenseClaims = [...expenseClaims.filter(x => !(String(x.trip_id) === row.trip_id && x.resource === row.resource)), saved];
+      return saved;
+    }
+
+    async function removeClaimPhotos(paths) {
+      paths = [...new Set(paths.filter(Boolean))];
+      if (!paths.length) return { removed: 0, failed: 0 };
+      const { data, error } = await sb.storage.from(ATTACHMENT_BUCKET).remove(paths);
+      if (error) return { removed: 0, failed: paths.length };
+      const gone = Array.isArray(data) ? data.length : paths.length;
+      return { removed: gone, failed: paths.length - gone };
+    }
+
+    async function deleteExpensePractice(tripId, person, opts = {}) {
+      if (!canSeeExpensesOf(person)) return showToast("Le spese sono private: puoi eliminare solo le tue", { type: "error" });
+      const trip = trips.find(t => String(t.id) === String(tripId));
+      const claim = claimFor(tripId, person);
+      const t = claimTotals(claim?.receipts);
+      const step = claimStepIndex(claim);
+      const lines = [`${trip ? `${trip.place || "-"} · ${formatDate(trip.start_date)} → ${formatDate(trip.end_date || trip.start_date)}` : "Trasferta"} · ${person}.`];
+      lines.push(t.count ? `${t.count} scontrin${t.count === 1 ? "o" : "i"} (${fmtEur(t.total)}) e le loro foto verranno eliminati definitivamente.` : "Non ci sono scontrini.");
+      if (step >= 2) lines.push(`Attenzione: la pratica risulta già «${CLAIM_STEPS[step].label}».`);
+      lines.push("La pratica sparisce da elenchi e Dashboard; se serve la ritrovi nel filtro «Eliminate» e la puoi ripristinare.");
+      const ok = await uiConfirm(lines.join("\n"), { title: "Eliminare la pratica di rimborso?", confirmLabel: "Elimina", danger: true });
+      if (!ok) return;
+      setLoading(true);
+      try {
+        const photos = await removeClaimPhotos([...(claim?.receipts || []).map(r => r?.photo?.path), ...(opts.extraPhotos || [])]);
+        await writeExcludedClaim(tripId, person);
+        if (opts.fromModal) closeEditModal(true);
+        renderAll();
+        showToast(`Pratica eliminata · verificato sul server${photos.failed ? ` · ${photos.failed} foto non eliminate (permessi dello storage)` : ""}`, { type: photos.failed ? "error" : "success", duration: 6000 });
+      } catch (error) {
+        showToast("Errore eliminazione pratica: " + (error?.message || error), { type: "error", duration: 10000 });
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // Elimina in blocco le pratiche senza scontrini mostrate nell'elenco (es. trasferte in cui non ci sono spese)
+    async function deleteEmptyPractices() {
+      const rows = expenseVisibleRows().filter(r => !r.totals.count && !isClaimExcluded(r.claim));
+      if (!rows.length) return showToast("Nessuna pratica senza scontrini da eliminare");
+      const items = rows.slice(0, 8).map(r => `${r.trip.place || "-"} · ${formatDate(r.trip.start_date)} · ${r.person}`);
+      if (rows.length > 8) items.push(`… e altre ${rows.length - 8}`);
+      const ok = await uiConfirm(`${rows.length} pratich${rows.length === 1 ? "a" : "e"} senza scontrini verranno tolte da elenchi e Dashboard. Le ritrovi nel filtro «Eliminate».`, { title: "Eliminare le pratiche senza scontrini?", items, confirmLabel: `Elimina ${rows.length}`, danger: true });
+      if (!ok) return;
+      setLoading(true);
+      let done = 0;
+      const errors = [];
+      for (const r of rows) {
+        try { await writeExcludedClaim(r.trip.id, r.person); done++; }
+        catch (error) { errors.push(`${r.trip.place || "-"} · ${r.person}: ${error?.message || error}`); }
+      }
+      setLoading(false);
       renderAll();
+      if (errors.length) showToast(`Eliminate ${done} di ${rows.length}. ${errors[0]}`, { type: "error", duration: 10000 });
+      else showToast(`${done} pratich${done === 1 ? "a eliminata" : "e eliminate"} · verificato sul server`, { type: "success" });
+    }
+
+    // Ripristino: si toglie il segno «eliminata» e la pratica torna (vuota) negli elenchi
+    async function restoreExpensePractice(tripId, person) {
+      const claim = claimFor(tripId, person);
+      if (!claim?.id || !isClaimExcluded(claim)) return;
+      setLoading(true);
+      try {
+        const { error } = await sb.from(EXPENSE_TABLE).delete().eq("id", claim.id);
+        if (error) throw error;
+        const check = await sb.from(EXPENSE_TABLE).select("id").eq("id", claim.id);
+        if (check.error) throw check.error;
+        if ((check.data || []).length) throw new Error("il server non ha permesso il ripristino (permessi della tabella dei rimborsi?)");
+        expenseClaims = expenseClaims.filter(x => x.id !== claim.id);
+        renderAll();
+        showToast("Pratica ripristinata", { type: "success" });
+      } catch (error) {
+        showToast("Errore ripristino: " + (error?.message || error), { type: "error", duration: 10000 });
+      } finally {
+        setLoading(false);
+      }
     }
 
     /* ---------- Riepilogo per la segretaria ---------- */
@@ -10630,7 +10747,8 @@ exception when others then null; end $$;`;
 
     /* ---------- Sezione "Rimborsi" ---------- */
     // Righe = trasferte già iniziate (o con spese) × persone visibili
-    function expenseRows() {
+    // excluded: false = solo pratiche attive (default) · "only" = solo quelle eliminate
+    function expenseRows({ excluded = false } = {}) {
       const scope = expensePeopleInScope();
       const today = todayDateKey();
       const rows = [];
@@ -10639,6 +10757,7 @@ exception when others then null; end $$;`;
           if (!canSeeExpensesOf(person)) return;
           if (scope && !scope.includes(person)) return;
           const claim = claimFor(trip.id, person);
+          if ((excluded === "only") !== isClaimExcluded(claim)) return;
           if (!claim && (trip.start_date || "9999") > today) return;
           const step = claimStepIndex(claim);
           rows.push({ trip, person, claim, step, totals: claimTotals(claim?.receipts) });
@@ -10693,11 +10812,9 @@ exception when others then null; end $$;`;
       const allRows = expenseRows();
       const k = expenseKpis(allRows);
       const q = document.getElementById("expenseSearch")?.value.toLowerCase() || "";
-      let rows = allRows;
-      if (expenseFilter === "open") rows = rows.filter(r => r.step < 4);
-      else if (expenseFilter === "tosign") rows = rows.filter(r => r.totals.count && r.step < 3);
-      else if (expenseFilter !== "all") rows = rows.filter(r => CLAIM_STEPS[r.step].key === expenseFilter);
-      if (q) rows = rows.filter(r => [r.trip.place, r.trip.vehicle, r.trip.customer, r.person, r.claim?.note_number, r.claim?.notes].join(" ").toLowerCase().includes(q));
+      const rows = expenseVisibleRows();
+      const deletedCount = expenseRows({ excluded: "only" }).length;
+      const emptyVisible = expenseFilter === "deleted" ? 0 : rows.filter(r => !r.totals.count).length;
       const admin = isAdminUser();
       const scope = expensePeopleInScope();
       box.innerHTML = `
@@ -10711,7 +10828,8 @@ exception when others then null; end $$;`;
           <button class="card kpi" onclick="setExpenseFilter('draft')"><div class="stat-label"><span class="kpi-dot dot-todo"></span>Trasferte senza scontrini</div><div class="stat-value">${k.noReceipts}</div></button>
         </div>
         <div class="panel">
-          <div class="panel-header"><div><h2>Pratiche di rimborso</h2><div class="panel-sub">${rows.length} di ${allRows.length} · una pratica per trasferta e persona</div></div></div>
+          <div class="panel-header"><div><h2>Pratiche di rimborso</h2><div class="panel-sub">${expenseFilter === "deleted" ? `${rows.length} pratiche eliminate · puoi ripristinarle` : `${rows.length} di ${allRows.length} · una pratica per trasferta e persona`}</div></div>
+            ${emptyVisible ? `<button type="button" class="btn danger-soft small" onclick="deleteEmptyPractices()" title="Toglie le pratiche delle trasferte in cui non ci sono spese">${icon("trash")}Elimina quelle senza scontrini (${emptyVisible})</button>` : ""}</div>
           <div class="panel-body">
             <div class="toolbar">
               <input id="expenseSearch" class="input" type="search" placeholder="Cerca luogo, commessa, persona, n. nota…" value="${escapeHtml(q)}" oninput="renderExpenses(); this.focus(); this.setSelectionRange(this.value.length, this.value.length)">
@@ -10720,11 +10838,23 @@ exception when others then null; end $$;`;
                 <option value="tosign" ${expenseFilter === "tosign" ? "selected" : ""}>Note spese da firmare (anche non ancora emesse)</option>
                 ${CLAIM_STEPS.map(s => `<option value="${s.key}" ${expenseFilter === s.key ? "selected" : ""}>${escapeHtml(s.label)}</option>`).join("")}
                 <option value="all" ${expenseFilter === "all" ? "selected" : ""}>Tutte</option>
+                <option value="deleted" ${expenseFilter === "deleted" ? "selected" : ""}>Eliminate${deletedCount ? ` (${deletedCount})` : ""}</option>
               </select>
             </div>
-            <div class="expense-list">${rows.map(expenseRowHtml).join("") || `<div class="empty">Nessuna pratica${expenseFilter === "open" ? " da chiudere" : ""}. Le pratiche compaiono per ogni trasferta iniziata in cui sei tra le persone coinvolte.</div>`}</div>
+            <div class="expense-list">${rows.map(expenseRowHtml).join("") || `<div class="empty">${expenseFilter === "deleted" ? "Nessuna pratica eliminata." : `Nessuna pratica${expenseFilter === "open" ? " da chiudere" : ""}. Le pratiche compaiono per ogni trasferta iniziata in cui sei tra le persone coinvolte.`}</div>`}</div>
           </div>
         </div>`;
+    }
+
+    // Pratiche mostrate nell'elenco con il filtro e la ricerca attuali
+    function expenseVisibleRows() {
+      const q = document.getElementById("expenseSearch")?.value.toLowerCase() || "";
+      let rows = expenseFilter === "deleted" ? expenseRows({ excluded: "only" }) : expenseRows();
+      if (expenseFilter === "open") rows = rows.filter(r => r.step < 4);
+      else if (expenseFilter === "tosign") rows = rows.filter(r => r.totals.count && r.step < 3);
+      else if (expenseFilter !== "all" && expenseFilter !== "deleted") rows = rows.filter(r => CLAIM_STEPS[r.step].key === expenseFilter);
+      if (q) rows = rows.filter(r => [r.trip.place, r.trip.vehicle, r.trip.customer, r.person, r.claim?.note_number, r.claim?.notes].join(" ").toLowerCase().includes(q));
+      return rows;
     }
 
     // Colore della pratica: grigio senza scontrini · rosa da firmare (anche nota non ancora emessa) · giallo firmata in attesa · verde rimborsata
@@ -10735,6 +10865,15 @@ exception when others then null; end $$;`;
     }
 
     function expenseRowHtml(r) {
+      if (isClaimExcluded(r.claim)) {
+        return `<div class="expense-row et-deleted">
+          <div class="er-main">
+            <div class="mini-title">${escapeHtml(r.trip.place || "-")} <span class="er-veh">· ${escapeHtml(r.trip.vehicle || "-")}</span></div>
+            <div class="mini-meta">${formatDate(r.trip.start_date)} → ${formatDate(r.trip.end_date || r.trip.start_date)} · <b>${escapeHtml(r.person)}</b> · eliminata il ${formatDate(String(r.claim.updated_at || "").slice(0, 10))}</div>
+          </div>
+          <div class="er-actions"><button type="button" class="btn secondary small" onclick="restoreExpensePractice(${jsArg(r.trip.id)}, ${jsArg(r.person)})">${icon("refresh")}Ripristina</button></div>
+        </div>`;
+      }
       const checks = r.claim ? claimChecks(r.claim).filter(x => x.level === "warn") : [];
       const multi = !expensePeopleInScope() || isAdminUser();
       const days = r.step === 2 && r.claim?.note_date ? Math.round((parseDateKey(todayDateKey()) - parseDateKey(r.claim.note_date)) / 86400000) : null;
@@ -10748,6 +10887,7 @@ exception when others then null; end $$;`;
         <div class="er-amount">
           ${r.totals.count ? `<strong>${fmtEur(r.step === 4 && hasValue(r.claim?.reimbursed_amount) ? r.claim.reimbursed_amount : r.totals.personal)}</strong><span>${r.totals.count} scontrin${r.totals.count === 1 ? "o" : "i"}${r.totals.company ? ` · ${fmtEur(r.totals.company)} carta az.` : ""}</span>` : `<span class="er-empty">Nessuno scontrino</span>`}
         </div>
+        <button type="button" class="btn ghost icon er-del" title="Elimina la pratica" aria-label="Elimina la pratica di ${escapeHtml(r.person)} per ${escapeHtml(r.trip.place || "la trasferta")}" onclick="event.stopPropagation(); deleteExpensePractice(${jsArg(r.trip.id)}, ${jsArg(r.person)})">${icon("trash")}</button>
       </div>`;
     }
 
@@ -11410,6 +11550,7 @@ exception when others then null; end $$;`;
         fields: [["Risorsa", u.resource], ["Motivo", u.reason], ["Note", u.notes], ["Date", searchDates(u.start_date, u.end_date)]]
       }));
       expenseClaims.forEach(c => {
+        if (isClaimExcluded(c)) return;
         const trip = trips.find(t => String(t.id) === String(c.trip_id));
         const receipts = (c.receipts || []).map(r => [r.category, r.description, r.amount && `${r.amount} ${r.currency || ""}`, r.date && formatDate(r.date)].filter(Boolean).join(" ")).join(" · ");
         items.push({
