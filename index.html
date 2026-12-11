@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- RailOps Hub · versione v60.3 · 11/12/2026 — per la pubblicazione il file deve chiamarsi index.html -->
+<!-- RailOps Hub · versione v60.4 · 11/12/2026 — per la pubblicazione il file deve chiamarsi index.html -->
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="v60.3" />
+  <meta name="app-version" content="v60.4" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#0f172a" />
   <script>
@@ -176,7 +176,14 @@
     .trip-exp-top{margin:-2px 0 14px}
     .trip-exp-top .trip-exp-link{width:100%;justify-content:flex-start}
     .trip-exp-top .trip-exp-link small{margin-left:auto}
-    .claim-back{flex:0 0 auto}
+    .claim-trip-link{display:flex;align-items:center;gap:10px;flex:1 1 320px;min-width:0;text-align:left;font:inherit;color:inherit;background:var(--trip-bg);border:1px solid var(--trip-bd);border-radius:12px;padding:8px 12px;cursor:pointer}
+    .claim-trip-link:hover{border-color:var(--trip-dot)}
+    .claim-trip-ico{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--panel);color:var(--trip-ink);flex:none}
+    .claim-trip-text{display:flex;flex-direction:column;min-width:0;flex:1}
+    .claim-trip-text .mini-title,.claim-trip-text .mini-meta{overflow-wrap:anywhere}
+    .claim-trip-go{flex:none;font-size:12.5px;font-weight:800;color:var(--trip-ink);white-space:nowrap}
+    .er-trip{flex:0 0 auto;color:var(--muted)}
+    .er-trip:hover{color:var(--trip-ink);background:var(--trip-bg)}
     .er-del:hover{color:var(--danger);background:var(--danger-soft)}
     .expense-row.et-deleted{cursor:default;opacity:.85;border-left-color:var(--border-strong);border-style:dashed}
     .er-actions{flex:0 0 auto}
@@ -295,6 +302,8 @@
     @media(max-width:760px){
       .expense-row{position:relative;padding-right:44px}
       .er-del{position:absolute;top:8px;right:8px}
+      .er-trip{position:absolute;top:8px;right:46px}
+      .expense-row{padding-right:88px}
       .cards.expense-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
       .expense-row{flex-direction:column;align-items:stretch;gap:6px}
       .er-amount{text-align:left}
@@ -3207,9 +3216,13 @@ AGDCAQBjdXN0b21YbWwvX3JlbHMvaXRlbTIueG1sLnJlbHNQSwUGAAAAAB4AHgBICAAAZ8QBAAAA
     let realtimeChannel = null;
 
     // Versione dell'app: aggiornarla a ogni pubblicazione (anche nel commento e nel meta in cima al file).
-    const APP_VERSION = "v60.3";
+    const APP_VERSION = "v60.4";
     const APP_RELEASE_DATE = "11/12/2026";
     const CHANGELOG = [
+      { v: "v60.4", date: "11/12/2026", items: [
+        "Rimborsi: nella pratica degli scontrini l'intestazione della trasferta è un collegamento «Apri trasferta ›» che porta alla scheda della trasferta",
+        "Elenco Rimborsi: su ogni pratica c'è anche il pulsante per aprire direttamente la trasferta"
+      ] },
       { v: "v60.3", date: "11/12/2026", items: [
         "Trasferte: dalla scheda della trasferta (anche cliccandola nel calendario) c'è il collegamento «Scontrini» alla pratica di rimborso, con numero di scontrini, importo e stato",
         "Lo stesso collegamento c'è nella finestra del giorno del calendario, sotto ogni trasferta",
@@ -10220,11 +10233,14 @@ exception when others then null; end $$;`;
       document.getElementById("editModalBody").innerHTML = `
         ${isClaimExcluded(claimFor(c.trip_id, c.resource)) ? `<div class="claim-check info" style="margin:0 0 12px">${icon("alert")}<span>Questa pratica era stata <b>eliminata</b>. Se aggiungi degli scontrini e salvi, torna attiva.</span></div>` : ""}
         <div class="claim-head">
-          <div>
-            <div class="mini-title">${escapeHtml(tripLabel(trip))}</div>
-            <div class="mini-meta">${formatDate(trip?.start_date)} → ${formatDate(trip?.end_date || trip?.start_date)} · ${escapeHtml(trip?.customer || commessaFromVehicle(trip?.vehicle) || "-")}</div>
-          </div>
-          <button type="button" class="btn ghost small claim-back" onclick="backToTripFromClaim()" title="Apri la scheda della trasferta">${icon("trip")}Trasferta</button>
+          <button type="button" class="claim-trip-link" onclick="backToTripFromClaim()" title="Apri la scheda di questa trasferta">
+            <span class="claim-trip-ico">${icon("trip")}</span>
+            <span class="claim-trip-text">
+              <span class="mini-title">${escapeHtml(tripLabel(trip))}</span>
+              <span class="mini-meta">${tripHeadline(trip) ? `${escapeHtml(tripHeadline(trip))} · ` : ""}${formatDate(trip?.start_date)} → ${formatDate(trip?.end_date || trip?.start_date)} · ${escapeHtml(trip?.customer || commessaFromVehicle(trip?.vehicle) || "-")}</span>
+            </span>
+            <span class="claim-trip-go">Apri trasferta ›</span>
+          </button>
           <div class="claim-person">
             ${people.length > 1 ? `<label class="mini-meta" for="claimPerson">Spese di</label><select id="claimPerson" class="select" onchange="switchClaimPerson(this.value)">${people.map(p => `<option ${p === c.resource ? "selected" : ""}>${escapeHtml(p)}</option>`).join("")}</select>` : `<span class="pill">${icon("users")}&nbsp;${escapeHtml(c.resource)}</span>`}
             <span class="private-chip" title="Visibili solo a ${escapeHtml(c.resource)} e agli amministratori">🔒 Private</span>
@@ -10909,6 +10925,7 @@ exception when others then null; end $$;`;
         <div class="er-amount">
           ${r.totals.count ? `<strong>${fmtEur(r.step === 4 && hasValue(r.claim?.reimbursed_amount) ? r.claim.reimbursed_amount : r.totals.personal)}</strong><span>${r.totals.count} scontrin${r.totals.count === 1 ? "o" : "i"}${r.totals.company ? ` · ${fmtEur(r.totals.company)} carta az.` : ""}</span>` : `<span class="er-empty">Nessuno scontrino</span>`}
         </div>
+        <button type="button" class="btn ghost icon er-trip" title="Apri la trasferta" aria-label="Apri la trasferta ${escapeHtml(r.trip.place || "")}" onclick="event.stopPropagation(); openEditTrip(${jsArg(r.trip.id)})">${icon("trip")}</button>
         <button type="button" class="btn ghost icon er-del" title="Elimina la pratica" aria-label="Elimina la pratica di ${escapeHtml(r.person)} per ${escapeHtml(r.trip.place || "la trasferta")}" onclick="event.stopPropagation(); deleteExpensePractice(${jsArg(r.trip.id)}, ${jsArg(r.person)})">${icon("trash")}</button>
       </div>`;
     }
