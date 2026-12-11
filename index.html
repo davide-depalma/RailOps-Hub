@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- RailOps Hub · versione v60.2 · 11/12/2026 — per la pubblicazione il file deve chiamarsi index.html -->
+<!-- RailOps Hub · versione v60.3 · 11/12/2026 — per la pubblicazione il file deve chiamarsi index.html -->
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="v60.2" />
+  <meta name="app-version" content="v60.3" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#0f172a" />
   <script>
@@ -169,6 +169,14 @@
     .er-warn .ico{width:14px;height:14px;flex:0 0 auto;margin-top:1px}
     .er-amount{text-align:right;flex:0 0 auto}
     .er-del{flex:0 0 auto;color:var(--muted)}
+    .trip-exp-link{display:inline-flex;align-items:center;gap:6px;border-left:4px solid var(--todo-dot)}
+    .trip-exp-link small{font-weight:500;color:var(--muted);font-size:12px}
+    .trip-exp-link.et-tosign{border-left-color:var(--issue-dot)} .trip-exp-link.et-waiting{border-left-color:var(--prog-dot)} .trip-exp-link.et-done{border-left-color:var(--done-dot)}
+    .day-ev-exp{margin-top:8px}
+    .trip-exp-top{margin:-2px 0 14px}
+    .trip-exp-top .trip-exp-link{width:100%;justify-content:flex-start}
+    .trip-exp-top .trip-exp-link small{margin-left:auto}
+    .claim-back{flex:0 0 auto}
     .er-del:hover{color:var(--danger);background:var(--danger-soft)}
     .expense-row.et-deleted{cursor:default;opacity:.85;border-left-color:var(--border-strong);border-style:dashed}
     .er-actions{flex:0 0 auto}
@@ -3199,9 +3207,14 @@ AGDCAQBjdXN0b21YbWwvX3JlbHMvaXRlbTIueG1sLnJlbHNQSwUGAAAAAB4AHgBICAAAZ8QBAAAA
     let realtimeChannel = null;
 
     // Versione dell'app: aggiornarla a ogni pubblicazione (anche nel commento e nel meta in cima al file).
-    const APP_VERSION = "v60.2";
+    const APP_VERSION = "v60.3";
     const APP_RELEASE_DATE = "11/12/2026";
     const CHANGELOG = [
+      { v: "v60.3", date: "11/12/2026", items: [
+        "Trasferte: dalla scheda della trasferta (anche cliccandola nel calendario) c'è il collegamento «Scontrini» alla pratica di rimborso, con numero di scontrini, importo e stato",
+        "Lo stesso collegamento c'è nella finestra del giorno del calendario, sotto ogni trasferta",
+        "Dalla pratica degli scontrini il pulsante «Trasferta» riporta alla scheda della trasferta; se ci sono modifiche non salvate l'app chiede prima di cambiare finestra"
+      ] },
       { v: "v60.2", date: "11/12/2026", items: [
         "Rapportino: le ore di viaggio delle trasferte hanno un POS a parte («VIAGGIO» nella tabella Matricola mezzo, sempre in fondo)",
         "Pagina 1: per ogni giorno di trasferta c'è una riga «Viaggio - luogo» sul POS VIAGGIO, separata dalla riga del lavoro «Trasferta - motivo» sulla matricola; un giorno di solo viaggio ha solo la riga Viaggio",
@@ -5906,6 +5919,7 @@ alter table public.railops_trips add column if not exists trip_reason text;`;
       document.getElementById("editModalTitle").textContent = "Modifica trasferta";
       document.getElementById("editModalBody").innerHTML = `
         <form id="editTripForm" onsubmit="saveTripEdit(event, ${jsArg(trip.id)})" novalidate>
+          ${tripExpenseLinkHtml(trip) ? `<div class="trip-exp-top">${tripExpenseLinkHtml(trip)}</div>` : ""}
           <div class="form-grid">
             <div class="field"><label>Commessa / Veicolo</label>${modalSelect("editTripVehicle", vehicles, trip.vehicle, { search: true })}</div>
             <div class="field"><label>Stato</label>${modalSelect("editTripStatus", tripStatuses, trip.status)}</div>
@@ -5942,6 +5956,7 @@ alter table public.railops_trips add column if not exists trip_reason text;`;
           <div class="form-actions">
             <button type="button" class="btn danger-soft" onclick="deleteTrip(${jsArg(trip.id)})">${icon("trash")}Elimina</button>
             <button type="button" class="btn ghost" onclick="duplicateTrip(${jsArg(trip.id)})">${icon("copy")}Duplica</button>
+            ${tripExpenseLinkHtml(trip)}
             <span class="spacer"></span>
             <button type="button" class="btn secondary" onclick="closeEditModal()">Annulla</button>
             <button type="submit" class="btn">Salva modifiche</button>
@@ -8955,6 +8970,7 @@ alter table public.railops_trips add column if not exists trip_reason text;`;
                 <div class="day-events-modal-meta">${escapeHtml(event.subtitle || "-")}</div>
                 ${event.type === "task" && event.raw?.status ? `<div class="day-event-status-badge">${statusBadge(event.raw.status)}${isTaskOverdue(event.raw) ? ` <span class="badge plain tone-blocked">In ritardo</span>` : ""}</div>` : ""}
                 ${event.raw?.mail_subject ? `<div class="day-events-modal-meta" style="margin-top:5px;"><strong>Oggetto mail:</strong> ${escapeHtml(event.raw.mail_subject)}</div>` : ""}
+                ${event.type === "trip" ? `<div class="day-ev-exp">${tripExpenseLinkHtml(event.raw, { small: true, stop: true })}</div>` : ""}
               </div>
             `;
           }).join("")}
@@ -10208,6 +10224,7 @@ exception when others then null; end $$;`;
             <div class="mini-title">${escapeHtml(tripLabel(trip))}</div>
             <div class="mini-meta">${formatDate(trip?.start_date)} → ${formatDate(trip?.end_date || trip?.start_date)} · ${escapeHtml(trip?.customer || commessaFromVehicle(trip?.vehicle) || "-")}</div>
           </div>
+          <button type="button" class="btn ghost small claim-back" onclick="backToTripFromClaim()" title="Apri la scheda della trasferta">${icon("trip")}Trasferta</button>
           <div class="claim-person">
             ${people.length > 1 ? `<label class="mini-meta" for="claimPerson">Spese di</label><select id="claimPerson" class="select" onchange="switchClaimPerson(this.value)">${people.map(p => `<option ${p === c.resource ? "selected" : ""}>${escapeHtml(p)}</option>`).join("")}</select>` : `<span class="pill">${icon("users")}&nbsp;${escapeHtml(c.resource)}</span>`}
             <span class="private-chip" title="Visibili solo a ${escapeHtml(c.resource)} e agli amministratori">🔒 Private</span>
@@ -10894,6 +10911,53 @@ exception when others then null; end $$;`;
         </div>
         <button type="button" class="btn ghost icon er-del" title="Elimina la pratica" aria-label="Elimina la pratica di ${escapeHtml(r.person)} per ${escapeHtml(r.trip.place || "la trasferta")}" onclick="event.stopPropagation(); deleteExpensePractice(${jsArg(r.trip.id)}, ${jsArg(r.person)})">${icon("trash")}</button>
       </div>`;
+    }
+
+    /* ---------- Collegamento trasferta ↔ scontrini (calendario, scheda trasferta) ---------- */
+    // Persona di cui aprire gli scontrini: me stesso se sono in trasferta, altrimenti la persona della Vista o la prima
+    function tripExpensePerson(trip) {
+      const people = (trip?.people || []).filter(p => canSeeExpensesOf(p));
+      if (!people.length) return "";
+      if (people.includes(currentUser?.name)) return currentUser.name;
+      return scopeName() && people.includes(scopeName()) ? scopeName() : people[0];
+    }
+
+    function tripExpenseLinkHtml(trip, { small = false, stop = false } = {}) {
+      if (expenseTableMissing || !trip) return "";
+      const person = tripExpensePerson(trip);
+      if (!person) return "";
+      const claim = claimFor(trip.id, person);
+      const excluded = isClaimExcluded(claim);
+      const step = claimStepIndex(claim);
+      const t = claimTotals(claim?.receipts);
+      const others = (trip.people || []).filter(p => canSeeExpensesOf(p)).length > 1;
+      const detail = excluded ? "pratica eliminata" : t.count ? `${t.count} scontrin${t.count === 1 ? "o" : "i"} · ${fmtEur(t.personal)} · ${CLAIM_STEPS[step].short}` : "nessuno scontrino";
+      const label = `Scontrini${person !== currentUser?.name || others ? ` di ${firstNameOf(person)}` : ""}`;
+      return `<button type="button" class="btn ${small ? "small" : ""} secondary trip-exp-link et-${excluded ? "empty" : expenseTone(step, t.count)}" title="Apri scontrini e rimborso di questa trasferta" onclick="${stop ? "event.stopPropagation(); " : ""}openTripExpenses(${jsArg(trip.id)}, ${jsArg(person)})">${icon("wallet")}<span>${escapeHtml(label)}</span><small>${escapeHtml(detail)}</small></button>`;
+    }
+
+    // Apre la pratica degli scontrini (se c'erano modifiche non salvate nella finestra aperta, chiede prima)
+    async function openTripExpenses(tripId, person = "") {
+      const modal = document.getElementById("editModal");
+      if (modal.classList.contains("show") && modalDirty) {
+        const ok = await uiConfirm("Le modifiche non salvate in questa finestra andranno perse.", { title: "Aprire gli scontrini?", confirmLabel: "Apri gli scontrini", cancelLabel: "Resta qui", danger: true });
+        if (!ok) return;
+      }
+      modalDirty = false;
+      openExpenseClaim(tripId, person);
+    }
+
+    // Dalla pratica si torna alla trasferta
+    async function backToTripFromClaim() {
+      const tripId = claimDraft?.trip_id;
+      if (!tripId) return;
+      if (modalDirty) {
+        const ok = await uiConfirm("Le modifiche agli scontrini non salvate andranno perse.", { title: "Tornare alla trasferta?", confirmLabel: "Torna alla trasferta", cancelLabel: "Resta qui", danger: true });
+        if (!ok) return;
+      }
+      modalDirty = false;
+      const trip = trips.find(t => String(t.id) === String(tripId));
+      if (trip) openEditTrip(trip.id);
     }
 
     // Trasferte: pulsante "Spese" nella riga
