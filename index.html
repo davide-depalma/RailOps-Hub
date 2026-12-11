@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- RailOps Hub · versione v60.1 · 10/12/2026 — per la pubblicazione il file deve chiamarsi index.html -->
+<!-- RailOps Hub · versione v60.2 · 11/12/2026 — per la pubblicazione il file deve chiamarsi index.html -->
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="v60.1" />
+  <meta name="app-version" content="v60.2" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#0f172a" />
   <script>
@@ -3199,9 +3199,14 @@ AGDCAQBjdXN0b21YbWwvX3JlbHMvaXRlbTIueG1sLnJlbHNQSwUGAAAAAB4AHgBICAAAZ8QBAAAA
     let realtimeChannel = null;
 
     // Versione dell'app: aggiornarla a ogni pubblicazione (anche nel commento e nel meta in cima al file).
-    const APP_VERSION = "v60.1";
-    const APP_RELEASE_DATE = "10/12/2026";
+    const APP_VERSION = "v60.2";
+    const APP_RELEASE_DATE = "11/12/2026";
     const CHANGELOG = [
+      { v: "v60.2", date: "11/12/2026", items: [
+        "Rapportino: le ore di viaggio delle trasferte hanno un POS a parte («VIAGGIO» nella tabella Matricola mezzo, sempre in fondo)",
+        "Pagina 1: per ogni giorno di trasferta c'è una riga «Viaggio - luogo» sul POS VIAGGIO, separata dalla riga del lavoro «Trasferta - motivo» sulla matricola; un giorno di solo viaggio ha solo la riga Viaggio",
+        "Pagina 2: le ore di viaggio vanno sulla riga del POS VIAGGIO, le ore di lavoro della trasferta su quella della matricola"
+      ] },
       { v: "v60.1", date: "10/12/2026", items: [
         "Rimborsi: si possono eliminare le pratiche (cestino su ogni riga e pulsante «Elimina» nella pratica): vengono cancellati scontrini e foto e la pratica sparisce da elenchi, Dashboard e contatori",
         "Pulsante «Elimina quelle senza scontrini» per togliere in un colpo le pratiche delle trasferte in cui non ci sono spese",
@@ -10935,6 +10940,7 @@ exception when others then null; end $$;`;
 
     const JSZIP_URL = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
     const RAPP_MAX_POS = 8;
+    const RAPP_TRAVEL_POS = "VIAGGIO"; // POS riservato alle ore di viaggio delle trasferte
     const RAPP_FIRST_ROW = 11;
     const RAPP_MAX_ROWS = 23; // righe 11–33 (la riga 34 del modello ha un'altra struttura)
     const RAPP_POS_CELLS = ["Q3", "Q4", "Q5", "Q6", "U3", "U4", "U5", "U6"];
@@ -11040,16 +11046,22 @@ exception when others then null; end $$;`;
         taskWorkDaysInWeek(task, keys).forEach((start, date) => entries.push({ kind: "task", date, start, matricola: matricolaFromVehicle(task.vehicle), title: String(task.title || "").trim(), item: task }));
       });
       trips.filter(t => (t.people || []).includes(resource)).forEach(trip => {
+        const tripMatricola = matricolaFromVehicle(trip.vehicle);
         eachDateInRange(trip.start_date, trip.end_date || trip.start_date).filter(k => inWeek.has(k)).forEach(date => {
           const day = normalizeTripDays(trip.daily_logs).find(d => d.day_date === date);
-          const starts = [...(day?.travel_slots || []), ...(day?.work_slots || [])].map(s => minutesFromTime(s.start_time)).filter(v => v !== null);
-          entries.push({ kind: "trip", date, start: starts.length ? Math.min(...starts) : 0, matricola: matricolaFromVehicle(trip.vehicle), place: String(trip.place || "").trim(), item: trip });
+          const firstStart = slots => { const s = (slots || []).map(x => minutesFromTime(x.start_time)).filter(v => v !== null); return s.length ? Math.min(...s) : null; };
+          const travelStart = firstStart(day?.travel_slots), workStart = firstStart(day?.work_slots);
+          const place = String(trip.place || "").trim();
+          // ore di viaggio: riga e POS a parte («VIAGGIO»), separate dal lavoro sulla matricola
+          if (travelStart !== null) entries.push({ kind: "travel", date, start: travelStart, matricola: RAPP_TRAVEL_POS, tripMatricola, place, item: trip });
+          // lavoro in trasferta (o giorno senza orari): riga sulla matricola della trasferta
+          if (workStart !== null || travelStart === null) entries.push({ kind: "trip", date, start: workStart ?? 0, matricola: tripMatricola, tripMatricola, place, item: trip });
         });
       });
       oncallInterventions.filter(o => o.resource === resource && inWeek.has(o.intervention_date)).forEach(item => {
         entries.push({ kind: "oncall", date: item.intervention_date, start: minutesFromTime(formatTimeValue(item.start_time)) ?? 9999, matricola: matricolaFromVehicle(item.vehicle), item });
       });
-      const kindOrder = { trip: 0, task: 1, oncall: 2 };
+      const kindOrder = { travel: 0, trip: 1, task: 2, oncall: 3 };
       return entries.sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start || kindOrder[a.kind] - kindOrder[b.kind]);
     }
 
@@ -11135,6 +11147,8 @@ exception when others then null; end $$;`;
         } else if (e.kind === "trip") {
           const day = normalizeTripDays(e.item.daily_logs).find(d => d.day_date === e.date);
           (day?.work_slots || []).forEach(slot => add(e.date, pos, "work", rapportinoSlotIntervals(slot)));
+        } else if (e.kind === "travel") {
+          const day = normalizeTripDays(e.item.daily_logs).find(d => d.day_date === e.date);
           (day?.travel_slots || []).forEach(slot => add(e.date, pos, "travel", rapportinoSlotIntervals(slot)));
         } else {
           add(e.date, pos, "work", rapportinoSlotIntervals({ start_time: e.item.start_time, end_time: e.item.end_time }));
@@ -11180,18 +11194,30 @@ exception when others then null; end $$;`;
       const luogoBase = String(opts.luogo || "BIT").trim() || "BIT";
       const entries = collectRapportinoEntries(resource, keys);
 
-      // POS: una per matricola, nell'ordine in cui compare nella settimana
+      // POS: una per matricola, nell'ordine in cui compare nella settimana; le ore di viaggio hanno un POS a parte, in fondo
       const pos = [];
-      entries.forEach(e => { if (!pos.includes(e.matricola)) pos.push(e.matricola); });
+      entries.forEach(e => { if (e.matricola !== RAPP_TRAVEL_POS && !pos.includes(e.matricola)) pos.push(e.matricola); });
+      if (entries.some(e => e.matricola === RAPP_TRAVEL_POS)) {
+        // con più di 8 matricole il viaggio prende comunque l'ultimo POS del modello
+        if (pos.length >= RAPP_MAX_POS) pos.splice(RAPP_MAX_POS - 1, 0, RAPP_TRAVEL_POS);
+        else pos.push(RAPP_TRAVEL_POS);
+      }
       const posOf = m => pos.indexOf(m) + 1;
 
       // Righe: una per giorno + POS (+ tipo). Più attività sullo stesso giorno e matricola vanno nella stessa riga, unite da " + ".
       const rows = new Map();
       entries.forEach(e => {
         const n = posOf(e.matricola);
-        const tripSame = entries.find(x => x.kind === "trip" && x.date === e.date && x.matricola === e.matricola);
+        const tripSame = entries.find(x => (x.kind === "trip" || x.kind === "travel") && x.date === e.date && x.tripMatricola === e.matricola);
         const key = `${e.date}|${n}|${e.kind}`;
-        if (e.kind === "trip") {
+        if (e.kind === "travel") {
+          const row = rows.get(key) || { date: e.date, pos: n, kind: "travel", luogo: e.place || luogoBase, attivita: "", tr: "Trasferta", places: [], sources: [] };
+          if (e.place && !row.places.includes(e.place)) row.places.push(e.place);
+          row.luogo = row.places.join(" / ") || luogoBase;
+          row.attivita = `Viaggio${row.places.length ? " - " + row.places.join(" + ") : ""}`;
+          row.sources.push(e.item);
+          rows.set(key, row);
+        } else if (e.kind === "trip") {
           if (!rows.has(key)) rows.set(key, { date: e.date, pos: n, kind: "trip", luogo: e.place || luogoBase, attivita: tripReportActivity(e.item), tr: "Trasferta", sources: [e.item] });
         } else if (e.kind === "oncall") {
           if (!rows.has(key)) rows.set(key, { date: e.date, pos: n, kind: "oncall", luogo: tripSame?.place || luogoBase, attivita: "Reperibilità", tr: "Reperibilità", sources: [] });
@@ -11207,7 +11233,7 @@ exception when others then null; end $$;`;
       const rowList = [...rows.values()].map((r, i) => ({ ...r, order: i })).sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order);
 
       // Cliente: Tesmec Rail, salvo trasferte (in quel caso la commessa della trasferta). In caso di dubbio si chiede.
-      const tripItems = [...new Set(entries.filter(e => e.kind === "trip").map(e => e.item))];
+      const tripItems = [...new Set(entries.filter(e => e.kind === "trip" || e.kind === "travel").map(e => e.item))];
       let cliente = { value: "Tesmec Rail", certain: true, candidates: [], reason: "Nessuna trasferta nella settimana" };
       if (tripItems.length) {
         const found = tripItems.map(trip => ({ trip, code: clienteFromTrip(trip) }));
