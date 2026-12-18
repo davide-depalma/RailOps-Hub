@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- RailOps Hub · versione v60.4 · 11/12/2026 — per la pubblicazione il file deve chiamarsi index.html -->
+<!-- RailOps Hub · versione v60.5 · 18/12/2026 — per la pubblicazione il file deve chiamarsi index.html -->
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="app-version" content="v60.4" />
+  <meta name="app-version" content="v60.5" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#0f172a" />
   <script>
@@ -3216,9 +3216,15 @@ AGDCAQBjdXN0b21YbWwvX3JlbHMvaXRlbTIueG1sLnJlbHNQSwUGAAAAAB4AHgBICAAAZ8QBAAAA
     let realtimeChannel = null;
 
     // Versione dell'app: aggiornarla a ogni pubblicazione (anche nel commento e nel meta in cima al file).
-    const APP_VERSION = "v60.4";
-    const APP_RELEASE_DATE = "11/12/2026";
+    const APP_VERSION = "v60.5";
+    const APP_RELEASE_DATE = "18/12/2026";
     const CHANGELOG = [
+      { v: "v60.5", date: "18/12/2026", items: [
+        "Calendario: gli interventi in reperibilità hanno come prima riga «Reperibilità», poi tipo di intervento e commessa",
+        "Attività › Registro tempo: un riquadro per ogni giorno lavorato con un solo campo «Giorno» (non più data inizio e fine); «Aggiungi giorno» propone il giorno dopo l'ultimo registrato. Le vecchie registrazioni su più giorni restano modificabili (Dal/Al)",
+        "I giorni del registro senza orari, tempo o note non vengono più salvati (non fanno risultare l'attività lavorata quel giorno)",
+        "Rimborsi: per il vitto c'è una tolleranza di 5 minuti prima e dopo la pausa (es. scontrino alle 12:59 con pausa dalle 13:00 non dà più errore)"
+      ] },
       { v: "v60.4", date: "11/12/2026", items: [
         "Rimborsi: nella pratica degli scontrini l'intestazione della trasferta è un collegamento «Apri trasferta ›» che porta alla scheda della trasferta",
         "Elenco Rimborsi: su ogni pratica c'è anche il pulsante per aprire direttamente la trasferta"
@@ -4973,10 +4979,11 @@ alter table public.railops_trips add column if not exists trip_reason text;`;
             <div class="field full"><label>Descrizione generale / note tecniche</label><textarea id="taskDescription" class="textarea" placeholder="Obiettivo, vincoli e informazioni generali…">${escapeHtml(prefill.description || "")}</textarea></div>
 
             <div class="form-section-title">Registro tempo <span class="mini-meta" style="text-transform:none;letter-spacing:0;font-weight:600">· facoltativo, si può compilare anche dopo</span></div>
+            <div class="field full mini-meta" style="margin-top:-6px">Un riquadro per ogni giorno lavorato, con i suoi orari. Le date in alto sono il periodo previsto dell'attività.</div>
             <div class="field full">
               <div id="editTaskLogsBody" class="days-list"></div>
               <div class="daily-actions">
-                <button type="button" class="btn secondary small" onclick="addTaskLogRow({ start_date: document.getElementById('taskStart')?.value || todayDateKey(), end_date: document.getElementById('taskStart')?.value || todayDateKey() }); modalDirty = true;">${icon("plus")}Aggiungi tempo</button>
+                <button type="button" class="btn secondary small" onclick="addTaskLogDay(); modalDirty = true;">${icon("plus")}Aggiungi giorno</button>
                 <span class="daily-summary" id="editTaskLogsSummary"></span>
               </div>
             </div>
@@ -5622,16 +5629,20 @@ alter table public.railops_trips add column if not exists trip_reason text;`;
         const workSlots = collectWorkSlotsFromContainer(row.querySelector('[data-field="work_slots"]'));
         const legacy = row.dataset.legacyTimeSpentMinutes;
         const computedTotal = workSlots.length ? totalWorkSlotsNetMinutes(workSlots) : (legacy !== "" && legacy !== undefined ? Number(legacy || 0) : "");
+        const day = row.querySelector('[data-field="start_date"]')?.value || "";
+        const endInput = row.querySelector('[data-field="end_date"]');
         return {
           id: row.dataset.id || clientId("log"),
-          start_date: row.querySelector('[data-field="start_date"]')?.value || "",
-          end_date: row.querySelector('[data-field="end_date"]')?.value || "",
+          start_date: day,
+          // una registrazione = un giorno (il campo «Al» c'è solo per le vecchie registrazioni su più giorni)
+          end_date: endInput ? (endInput.value || day) : day,
           work_slots: workSlots,
           time_spent_minutes: computedTotal,
           legacy_time_spent_minutes: legacy !== "" && legacy !== undefined ? Number(legacy || 0) : "",
           notes: row.querySelector('[data-field="notes"]')?.value || ""
         };
-      }).filter(d => d.start_date || d.end_date || d.work_slots.length || d.time_spent_minutes !== "" || d.notes);
+      // un giorno senza orari, tempo o note non è un dato: non si salva (altrimenti l'attività risulterebbe lavorata quel giorno)
+      }).filter(d => d.work_slots.length || d.time_spent_minutes !== "" || d.notes);
     }
 
     function slotNetLabel(slot, netFn) {
@@ -5795,8 +5806,11 @@ alter table public.railops_trips add column if not exists trip_reason text;`;
       return `
         <div class="day-card task-log-row" data-id="${escapeHtml(d.id)}" data-legacy-time-spent-minutes="${escapeHtml(legacy)}">
           <div class="day-card-head">
-            <div class="field"><label>Data inizio</label><input class="input" type="date" data-field="start_date" value="${escapeHtml(d.start_date)}"></div>
-            <div class="field"><label>Data fine</label><input class="input" type="date" data-field="end_date" value="${escapeHtml(d.end_date)}"></div>
+            ${d.start_date && d.end_date && d.end_date !== d.start_date
+              // registrazioni vecchie su più giorni: restano modificabili come periodo
+              ? `<div class="field"><label>Dal</label><input class="input" type="date" data-field="start_date" value="${escapeHtml(d.start_date)}"></div>
+                 <div class="field"><label>Al</label><input class="input" type="date" data-field="end_date" value="${escapeHtml(d.end_date)}"></div>`
+              : `<div class="field"><label>Giorno</label><input class="input" type="date" data-field="start_date" value="${escapeHtml(d.start_date || d.end_date)}"></div>`}
             <div class="day-totals">
               <span class="day-total">Totale <b data-field="task_log_total">-</b></span>
               <button type="button" class="slot-del" title="Elimina registrazione" aria-label="Elimina registrazione" onclick="removeDayCard(this, refreshTaskDailyTotals)">${icon("trash")}</button>
@@ -5818,6 +5832,18 @@ alter table public.railops_trips add column if not exists trip_reason text;`;
       if (!body) return;
       body.insertAdjacentHTML("beforeend", tripDayRow(day));
       refreshTripDailyTotals();
+    }
+
+    // Nuovo giorno nel registro tempo: il giorno dopo l'ultimo registrato (senza superare oggi), altrimenti l'inizio dell'attività o oggi
+    function addTaskLogDay() {
+      const today = todayDateKey();
+      const dates = [...document.querySelectorAll("#editTaskLogsBody .task-log-row")].map(r => r.querySelector('[data-field="end_date"]')?.value || r.querySelector('[data-field="start_date"]')?.value).filter(Boolean).sort();
+      const last = dates[dates.length - 1];
+      let day = last ? addDateDaysKey(last, 1) : (document.getElementById("editTaskStart")?.value || document.getElementById("taskStart")?.value || today);
+      if (last && day > today) day = today;
+      addTaskLogRow({ start_date: day, end_date: day });
+      const rows = document.querySelectorAll("#editTaskLogsBody .task-log-row");
+      rows[rows.length - 1]?.scrollIntoView({ behavior: "smooth", block: "center" });
     }
 
     function addTaskLogRow(log = {}) {
@@ -6083,10 +6109,11 @@ alter table public.railops_trips add column if not exists trip_reason text;`;
             <div class="field full"><label>Descrizione generale / note tecniche</label><textarea id="editTaskDescription" class="textarea">${escapeHtml(task.description || "")}</textarea></div>
 
             <div class="form-section-title">Registro tempo</div>
+            <div class="field full mini-meta" style="margin-top:-6px">Un riquadro per ogni giorno lavorato, con i suoi orari. Le date in alto sono il periodo previsto dell'attività.</div>
             <div class="field full">
               <div id="editTaskLogsBody" class="days-list"></div>
               <div class="daily-actions">
-                <button type="button" class="btn secondary small" onclick="addTaskLogRow({ start_date: todayDateKey(), end_date: todayDateKey() }); modalDirty = true;">${icon("plus")}Aggiungi tempo</button>
+                <button type="button" class="btn secondary small" onclick="addTaskLogDay(); modalDirty = true;">${icon("plus")}Aggiungi giorno</button>
                 <button type="button" class="btn small" onclick="resumeTaskToday()" title="Hai ripreso questa attività oggi? Aggiunge la giornata di oggi al registro tempo, la rimette «In corso» e allunga la data fine. Nessun duplicato: nel calendario compaiono solo i giorni lavorati.">${icon("refresh")}Riprendi oggi</button>
                 <span class="daily-summary" id="editTaskLogsSummary"></span>
               </div>
@@ -6131,7 +6158,7 @@ alter table public.railops_trips add column if not exists trip_reason text;`;
         taskLogs = [{ start_date: task.start_date || task.due_date || "", end_date: task.end_date || task.due_date || "", time_spent_minutes: task.time_spent_minutes, notes: "" }];
       }
 
-      if (!taskLogs.length) addTaskLogRow({ start_date: task.start_date || task.due_date || "", end_date: task.end_date || task.due_date || "" });
+      if (!taskLogs.length) addTaskLogRow({ start_date: task.start_date || task.due_date || "", end_date: task.start_date || task.due_date || "" });
       else taskLogs.forEach(log => addTaskLogRow(log));
       refreshTaskDailyTotals();
       document.getElementById("editTaskInterventionType").addEventListener("change", () => updateTaskTitlePreview("editTaskInterventionType", "editTaskTitle", "editTaskTitlePreview"));
@@ -8350,8 +8377,9 @@ alter table public.railops_trips add column if not exists trip_reason text;`;
         extra: [r.notes, r.mail_subject && `Mail: ${r.mail_subject}`].filter(Boolean)
       };
       return {
-        title: r.intervention_type || "Reperibilità",
-        mat: r.vehicle || "nessuna commessa",
+        // prima riga sempre «Reperibilità» (anche nelle caselle strette), poi tipo di intervento e commessa
+        title: "Reperibilità",
+        mat: [r.intervention_type, r.vehicle || "nessuna commessa"].filter(Boolean).join(" · "),
         status: `${formatTimeValue(r.start_time)}–${formatTimeValue(r.end_time)}`, statusTone: "",
         people: r.resource || "-",
         extra: [(r.systems || []).length && `Sistemi: ${(r.systems || []).join(", ")}`, r.notes, r.mail_subject && `Mail: ${r.mail_subject}`].filter(Boolean)
@@ -10120,6 +10148,8 @@ exception when others then null; end $$;`;
       return `${work.join(" · ")}${pauses.length ? ` · pausa ${pauses.join(", ")}` : " · nessuna pausa"}`;
     }
 
+    const VITTO_TOLERANCE_MIN = 5;
+
     // Lo scontrino di vitto deve cadere in una pausa (o fuori dall'orario di lavoro), non mentre si risultava al lavoro
     function vittoCheck(r, trip) {
       if (r.category !== "Vitto") return null;
@@ -10132,15 +10162,20 @@ exception when others then null; end $$;`;
       if (!sched.length) return { level: "none", text: `Nessun orario nel registro della trasferta per il ${formatDate(r.date)}: impossibile verificare la pausa` };
       for (const x of sched) {
         for (const tt of [t, t + 1440]) {
-          if (x.effective.some(([a, b]) => tt >= a && tt < b)) {
+          // tolleranza: uno scontrino entro 5 minuti dall'inizio o dalla fine della pausa va bene (es. 12:59 con pausa dalle 13:00)
+          if (x.effective.some(([a, b]) => tt > a + VITTO_TOLERANCE_MIN && tt < b - VITTO_TOLERANCE_MIN)) {
             const p = x.pauses.length ? `, pausa ${x.pauses.map(rangeText).join(", ")}` : ", nessuna pausa";
             return { level: "warn", text: `Alle ${r.time} risultavi ${x.kind === "lavoro" ? "al lavoro" : "in viaggio"} (${rangeText([x.start, x.end])}${p}): sistema la pausa nel registro o l'orario dello scontrino. Se è un caffè o uno spuntino scegli «Fuori pasto»` };
           }
         }
       }
       for (const x of sched) {
-        const p = x.pauses.find(([a, b]) => (t >= a && t <= b) || (t + 1440 >= a && t + 1440 <= b));
-        if (p) return { level: "ok", text: `Dentro la pausa ${rangeText(p)}${x.auto ? " (pausa pranzo)" : ""}` };
+        const T = VITTO_TOLERANCE_MIN;
+        const p = x.pauses.find(([a, b]) => (t >= a - T && t <= b + T) || (t + 1440 >= a - T && t + 1440 <= b + T));
+        if (p) {
+          const inside = (t >= p[0] && t <= p[1]) || (t + 1440 >= p[0] && t + 1440 <= p[1]);
+          return { level: "ok", text: `${inside ? "Dentro la pausa" : "A ridosso della pausa (entro 5 minuti)"} ${rangeText(p)}${x.auto ? " (pausa pranzo)" : ""}` };
+        }
       }
       return { level: "ok", text: "Fuori dall'orario di lavoro del giorno" };
     }
